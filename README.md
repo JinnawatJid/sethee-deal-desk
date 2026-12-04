@@ -6,6 +6,8 @@
 แต่คือเครื่องมือที่บังคับให้คุณใส่ตัวเลขจริงของทรัพย์ แล้วตอบให้ได้ว่าดีลนั้น **เลี้ยงตัวเองได้หรือไม่**
 ก่อนจะเอาเงินก้อนใหญ่ลงไป
 
+**Live demo:** https://jinnawatjid.github.io/sethee-deal-desk/
+
 > เปิดไฟล์ `dist/index.html` ได้เลย (ไฟล์เดียว ไม่ต้องติดตั้งอะไร) หรือรัน `npm run dev` เพื่อพัฒนา
 >
 > กรอบคิดการลงทุนและมาตรฐานการทำงานฉบับเต็ม: [`docs/PLAYBOOK.md`](docs/PLAYBOOK.md)
@@ -45,6 +47,18 @@ npm run preview   # เสิร์ฟ production build
 ```
 
 ต้องใช้ Node.js 20.19+ ขึ้นไป (พัฒนาและทดสอบบน Node 24)
+
+### Deploy ขึ้น GitHub Pages
+
+เว็บไซต์ production ถูกเสิร์ฟจาก branch `gh-pages` ที่
+<https://jinnawatjid.github.io/sethee-deal-desk/> — อัปเดตได้ด้วยคำสั่งเดียว:
+
+```bash
+npm run deploy
+```
+
+คำสั่งนี้จะ build แล้ว push เฉพาะไฟล์ static ขึ้น `gh-pages` (source หลักยังอยู่ที่ `main`)
+หากต้องการ custom domain สามารถเพิ่ม CNAME ใน `public/` แล้ว deploy ใหม่
 
 ---
 
