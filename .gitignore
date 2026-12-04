@@ -5,3 +5,5 @@ npm-debug.log*
 *.local
 .edge-*/
 *.tsbuildinfo
+
+.npm-cache/
