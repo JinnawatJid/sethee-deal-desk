@@ -17,6 +17,10 @@
 | --- | --- |
 | ![กฎทอง 5 ประการ](screenshots/rules.png) | ![หน้าแรกบนมือถือพร้อมแผนที่ด้านบน](screenshots/list-mobile.png) |
 
+| สำรวจหน้างาน: รายได้ปัจจุบันและ checklist สภาพทรัพย์ |
+| --- |
+| ![หน้าสำรวจหน้างานที่มีรายการรายได้ด้านซ้าย และ checklist สภาพพร้อมรูปถ่ายด้านขวา](screenshots/inspect.png) |
+
 ## เวอร์ชันนี้ทำอะไร
 
 - **รายการทรัพย์ที่กำลังพิจารณา**: ชื่อทรัพย์ ทำเล ลิงก์ประกาศ ราคาที่ประกาศ และค่าเช่าที่ประกาศ
@@ -42,7 +46,13 @@
   - **สถานีเดินทาง** มาจากการค้นหาด้านบน (มีตัวเลือก **SRT Red Line**): สถานีรถไฟฟ้า รถไฟ และสถานีรถโดยสารจาก OpenStreetMap สูงสุด 25 สถานี; ยืนยันสถานี BTS, MRT, Airport Rail Link หรือ SRT Red Line แล้วระบบบันทึกประเภทการเดินทางนั้นให้ ส่วนสถานีรถไฟหรือรถโดยสารอื่นเติม “อื่น ๆ” เช่น รถประจำทาง
   - ทรัพย์ที่ยังไม่มีหมุดจะแสดง “ยังไม่ได้ปักหมุด” และไม่ถูกเดาตำแหน่ง
 - **หน้ากฎทอง 5 ประการ**: ข้อ 1 เขียนตามที่คุณอ่าน ข้อ 2–5 แสดงว่า “ยังไม่ได้อ่าน” จนกว่าจะได้รับเนื้อหา
-- ข้อมูลเก็บใน `localStorage` ของเบราว์เซอร์ พร้อมดาวน์โหลด/นำเข้าไฟล์สำรอง JSON
+- **สำรวจหน้างาน**: เป็นหน้าของทรัพย์แต่ละรายการ เปิดจากปุ่ม “สำรวจหน้างาน” บนการ์ดหรือจากหน้าทรัพย์
+  - **รายได้ปัจจุบัน**: ประเภทห้อง / จำนวนห้อง / ค่าเช่าต่อเดือน / จำนวนห้องที่มีผู้เช่า; รายได้อื่นและแหล่งข้อมูลที่ใช้
+  - **สภาพสินทรัพย์**: งานโครงสร้างหลัก, งานระบบ M&E, ความสวยงาม ทุกข้อเลือกได้ว่า ยังไม่ได้ตรวจ / ปกติ / พบปัญหา พร้อมหมายเหตุ
+  - **รูปภาพ**: เพิ่มรูปได้หลายรูปต่อรายการหรือต่อส่วนรายได้ รูปถูกย่อในเบราว์เซอร์ก่อนอัปโหลด และเก็บใน Supabase Storage แบบส่วนตัว
+  - การแก้ไขตรวจสภาพบันทึกอัตโนมัติและแสดงสถานะ `กำลังบันทึก... / บันทึกแล้ว / บันทึกไม่สำเร็จ`; ต้องเชื่อมต่ออินเทอร์เน็ตตลอดการใช้งาน
+- **บัญชีและคลาวด์**: เข้าสู่ระบบด้วยลิงก์ทางอีเมล เฉพาะบัญชีของคุณเท่านั้น ข้อมูลทรัพย์อยู่ใน Postgres และรูปอยู่ใน Storage ผ่าน Supabase โดยใช้ row-level security
+- ข้อมูลเดิมใน `localStorage` ยังไม่ถูกลบ: หลังเข้าสู่ระบบจะมีรายการ “ข้อมูลเดิมในเบราว์เซอร์นี้” ให้ย้ายทีละรายการขึ้นคลาวด์เพื่อทดสอบก่อน
 
 ## สิ่งที่ตั้งใจ *ยังไม่มี*
 
@@ -51,7 +61,7 @@
 - ไม่มี DSCR, IRR, Cash-on-Cash, break-even, กระแสเงินสด, ตารางผ่อน, sensitivity, stress test
 - ไม่มีคะแนนอัตโนมัติหรือการให้แอปตัดสินแทน
 - ไม่มีแผน 90 วัน เช็กลิสต์ Due Diligence 32 ข้อ หรือคลังความรู้ที่ผมแต่งเอง
-- ยังไม่มีกฎทองข้อ 2–5 เพราะยังไม่ได้อ่าน
+- ยังไม่ได้เพิ่มเนื้อหากฎทองข้อ 2–5 หรือการคำนวณ ROI เชิงลึกลงในฟอร์ม
 
 หลักการของโปรเจกต์จากนี้: **ทุกฟิลด์ ทุกข้อความ ต้องมาจากสิ่งที่คุณอ่านหรือปัญหาที่คุณบอก ไม่เติมเอง**
 
@@ -68,11 +78,25 @@ npm run deploy    # build แล้ว publish ขึ้น gh-pages
 
 ต้องใช้ Node.js 20.19+ (พัฒนาและทดสอบบน Node 24)
 
+### ตั้งค่า Supabase
+
+สร้างไฟล์ `.env.local` (ถูก ignore โดย git) จาก `.env.example` แล้วใส่ค่า Project URL และ Publishable key ของโปรเจกต์ Supabase (ดูได้จาก Connect dialog ใน dashboard)
+
+```dotenv
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+รันไฟล์ `supabase/migrations/20270101000000_initial_inspection_schema.sql` ใน SQL Editor ของโปรเจกต์ครั้งเดียว ไฟล์นี้สร้างตาราง `properties` และ `inspection_photos`, private bucket `inspection-photos`, เปิด RLS และเพิ่ม policy ให้ผู้ใช้ที่ล็อกอินเห็นเฉพาะข้อมูลของตัวเอง รวมถึงตั้งค่า Storage ให้ตรงกัน
+
+ใน Authentication → URL Configuration ให้ตั้ง Site URL เป็น `https://jinnawatjid.github.io/sethee-deal-desk/` และเพิ่ม Redirect URLs สำหรับ production และ local dev; ปิด “Allow new users to sign up” แล้วเพิ่ม/invite บัญชีของคุณเองผ่าน Authentication → Users
+
 ## โครงสร้าง
 
 ```
 src/
-  App.tsx                         hash routing + state + localStorage + export/import
+  App.tsx                         hash routing + auth gate + cloud state + export
+  components/AuthScreen.tsx       เข้าสู่ระบบด้วยลิงก์อีเมล
   components/Icon.tsx             ไอคอน SVG
   components/MapView.tsx          แผนที่รายการ + หมุด + วงกลม 1–2 กม.
   components/LocationPicker.tsx   แผนที่ในฟอร์ม: หมุดทรัพย์ + วงกลม + จุดแหล่งงานยืนยัน/จุดข้อเสนอ OSM
@@ -80,6 +104,7 @@ src/
   components/ThousandsInput.tsx   ช่องจำนวนเต็มแสดง comma คั่นหลักพัน เช่น 2,900,000
   pages/ListPage.tsx              รายการทรัพย์ + ตัวกรอง + การ์ด + แผนที่
   pages/EditPage.tsx              เพิ่ม/แก้ไขทรัพย์หน้าเดียวสองคอลัมน์: ซ้ายทำเล ขวาข้อมูลทรัพย์ + สถานะ; ปุ่มบันทึกติดจอ
+  pages/InspectPage.tsx           สำรวจหน้างาน: รายได้ปัจจุบัน + checklist สภาพ + รูปและหมายเหตุ
   pages/RulesPage.tsx             กฎทอง 5 ประการ (ข้อ 1 เท่านั้นที่กรอกแล้ว)
   lib/model.ts                    โมเดล Candidate (รวม lat/lng), ตัวเลือก, normalize, format
   lib/rules.ts                    เนื้อหากฎทองข้อ 1 (จากผู้ใช้)
@@ -88,6 +113,10 @@ src/
   lib/overpass.ts                 ค้นหาแหล่งงานรอบ ๆ ผ่าน Overpass + แปลงแท็ก OSM เป็นหมวด
   lib/transit.ts                  ค้นหาสถานีเดินทางผ่าน Overpass + จัดประเภทการเดินทาง
   lib/storage.ts                  localStorage load/save
+  lib/supabase.ts                 Supabase browser client (URL + publishable key)
+  lib/cloud.ts                    อ่าน/บันทึก properties, upload/delete/list inspection photos
+  lib/inspection.ts               Thai checklist, ประเภทข้อมูลรายได้/สภาพ, normalize
+  lib/image.ts                    ย่อรูปและสร้าง thumbnail ในเบราว์เซอร์ก่อน upload
   styles.css
 ```
 
@@ -105,9 +134,11 @@ src/
 
 ## การจัดเก็บข้อมูล
 
-- key: `sethee.rule1.v1` แยกจากเวอร์ชันก่อนหน้าโดยสิ้นเชิง
-- ข้อมูลอยู่ในเบราว์เซอร์ของคุณเท่านั้น ไม่มีเซิร์ฟเวอร์ ไม่มี analytics
-- ปุ่ม **“ข้อมูลในเครื่อง”** ท้ายหน้า: ดาวน์โหลดไฟล์สำรอง / นำเข้า / ล้างรายการ
+- ทรัพย์และการสำรวจอยู่ในตาราง `public.properties` (JSONB ต่อทรัพย์) ของ Supabase
+- รูปอยู่ใน private bucket `inspection-photos` ใต้ path `<auth.uid>/<property_id>/<photo_id>`; ตาราง `inspection_photos` เก็บ metadata และสร้าง signed URL อายุ 1 ชั่วโมงเมื่อแสดง
+- RLS อนุญาตเฉพาะ `owner_id = auth.uid()`; เปิด RLS และ revoke สิทธิ์ anon บนตารางข้อมูล ส่วน sign-up ปิดไว้และใช้ลิงก์อีเมลสำหรับบัญชีเดียว
+- localStorage ไม่ใช่แหล่งข้อมูลหลักแล้ว ยังเก็บไว้เพียงอ่านรายการเดิมเพื่อย้ายขึ้นคลาวด์ครั้งแรก
+- ปุ่ม `สำรองข้อมูลทรัพย์` ท้ายหน้ายังดาวน์โหลด JSON ของข้อมูลทรัพย์ (ยังไม่รวมรูป); ยังไม่มี backup/restore แบบรวมรูป
 
 ## Archive เวอร์ชันก่อนหน้า
 

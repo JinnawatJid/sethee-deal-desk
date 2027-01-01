@@ -235,6 +235,10 @@ function CandidateCard({ candidate, onDelete }: { candidate: Candidate; onDelete
           <span className="muted small">ไม่มีลิงก์ประกาศ</span>
         )}
         <div className="candidate-actions">
+          <a className="btn btn--primary btn--sm" href={`#/inspect/${encodeURIComponent(candidate.id)}`}>
+            <Icon name="list" size={14} />
+            สำรวจหน้างาน
+          </a>
           <a className="btn btn--ghost btn--sm" href={`#/edit/${encodeURIComponent(candidate.id)}`}>
             <Icon name="edit" size={14} />
             แก้ไข

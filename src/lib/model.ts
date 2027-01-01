@@ -1,3 +1,5 @@
+import { createEmptyInspection, normalizeInspection, type FieldInspection } from "./inspection";
+
 export type CandidateStatus = "considering" | "passed" | "unsure" | "rejected";
 
 export type JobSourceCategory = "business" | "industrial" | "university" | "government" | "other";
@@ -102,6 +104,8 @@ export interface Candidate {
   distanceKm: number | null;
   /** หลักฐาน / สิ่งที่เห็น / คำถามที่ยังต้องไปหาคำตอบ */
   evidence: string;
+  /** ข้อมูลเก็บหน้างานสำหรับวิเคราะห์การลงทุน */
+  inspection: FieldInspection;
   createdAt: string;
   updatedAt: string;
 }
@@ -148,6 +152,7 @@ export function createCandidateDraft(): Candidate {
     transportPins: [],
     distanceKm: null,
     evidence: "",
+    inspection: createEmptyInspection(),
     createdAt: now,
     updatedAt: now,
   };
@@ -358,6 +363,7 @@ export function normalizeCandidate(raw: unknown): Candidate | null {
     transportPins: normalizeTransportPins(raw.transportPins),
     distanceKm: asNonNegativeNumber(raw.distanceKm),
     evidence: asString(raw.evidence),
+    inspection: normalizeInspection(raw.inspection),
     createdAt: asIsoDate(raw.createdAt) ?? now,
     updatedAt: asIsoDate(raw.updatedAt) ?? now,
   };

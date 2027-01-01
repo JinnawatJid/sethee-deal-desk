@@ -19,15 +19,16 @@ export function EditPage({
   existing,
   onSave,
   onDelete,
-}: {
+  }: {
   existing?: Candidate;
-  onSave: (candidate: Candidate) => void;
+  onSave: (candidate: Candidate) => void | Promise<void>;
   onDelete: (id: string) => void;
 }) {
   const [draft, setDraft] = useState<Candidate>(() => existing ?? createCandidateDraft());
   const [error, setError] = useState("");
   const isEdit = Boolean(existing);
   const [showSaveBar, setShowSaveBar] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const actions = document.getElementById("form-actions");
@@ -78,8 +79,9 @@ export function EditPage({
     }, 0);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
     if (!draft.name.trim()) {
       showFormError("กรุณาใส่ชื่อทรัพย์หรือโครงการ");
       return;
@@ -89,7 +91,14 @@ export function EditPage({
       return;
     }
     setError("");
-    onSave({ ...draft, name: draft.name.trim(), area: draft.area.trim(), listingUrl: draft.listingUrl.trim() });
+    setSaving(true);
+    try {
+      await onSave({ ...draft, name: draft.name.trim(), area: draft.area.trim(), listingUrl: draft.listingUrl.trim() });
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "บันทึกไม่สำเร็จ");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const addJobSourcePins = (pins: JobSourcePin[]) => {
@@ -369,9 +378,9 @@ export function EditPage({
             )}
 
             <div className="form-actions" id="form-actions">
-              <button type="submit" className="btn btn--primary">
+              <button type="submit" className="btn btn--primary" disabled={saving}>
                 <Icon name="check" size={16} />
-                {isEdit ? "บันทึกการแก้ไข" : "เพิ่มเข้าทะเบียนพิจารณา"}
+                {saving ? "กำลังบันทึก..." : isEdit ? "บันทึกการแก้ไข" : "เพิ่มเข้าทะเบียนพิจารณา"}
               </button>
               <a className="btn btn--ghost" href="#/">
                 ยกเลิก
@@ -396,9 +405,9 @@ export function EditPage({
       </form>
 
       <div className={`edit-save-bar ${showSaveBar ? "is-visible" : ""}`}>
-        <button type="submit" form="candidate-form" className="btn btn--primary">
+        <button type="submit" form="candidate-form" className="btn btn--primary" disabled={saving}>
           <Icon name="check" size={16} />
-          บันทึก
+          {saving ? "กำลังบันทึก..." : "บันทึก"}
         </button>
       </div>
     </div>

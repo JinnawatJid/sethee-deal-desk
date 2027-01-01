@@ -1,7 +1,7 @@
 {
   "name": "sethee",
   "private": true,
-  "version": "0.2.14",
+  "version": "0.3.0",
   "type": "module",
   "description": "เศรษฐี: รายการทรัพย์ที่กำลังพิจารณา ตามกฎทองข้อ 1 (แหล่งงาน 1–2 กม. + เดินทางสะดวก)",
   "scripts": {
@@ -14,6 +14,7 @@
     "deploy": "npm run build && gh-pages -d dist -m deploy"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "leaflet": "^1.9.4",
     "open-location-code": "^1.0.3",
     "react": "^19.3.1",
