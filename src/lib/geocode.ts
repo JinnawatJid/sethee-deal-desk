@@ -4,11 +4,19 @@ const olc = new OpenLocationCode();
 const PLUS_CODE_PATTERN =
   /^((?:[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{1,3}))(?:[\s,]+(.+))?$/i;
 
+export type PlaceResultKind = "place" | "plus_code";
+
 export interface PlaceResult {
   id: string;
   label: string;
   lat: number;
   lon: number;
+  /** ประเภทผลลัพธ์ — ไม่ระบุ = สถานที่จาก Nominatim */
+  kind?: PlaceResultKind;
+  /** Plus Code แบบเต็ม (เฉพาะผลลัพธ์ชนิด plus_code) */
+  fullCode?: string;
+  /** หมายเหตุเรื่องจุดอ้างอิง/ที่มา (เฉพาะ Plus Code) */
+  note?: string;
 }
 
 export interface ParsedCoordinates {
@@ -76,6 +84,16 @@ export function extractPlusCode(raw: string): PlusCodeParts | null {
   return null;
 }
 
+function decodeFullPlusCode(fullCode: string): ParsedCoordinates | null {
+  try {
+    if (!olc.isFull(fullCode)) return null;
+    const area = olc.decode(fullCode);
+    return validCoordinates(area.latitudeCenter, area.longitudeCenter);
+  } catch {
+    return null;
+  }
+}
+
 /** ถอด Plus Code เป็นพิกัด — short code ต้องมีพิกัดอ้างอิงใกล้เคียง */
 export function parsePlusCodeInput(
   raw: string,
@@ -85,10 +103,81 @@ export function parsePlusCodeInput(
   if (!parts) return null;
   try {
     const full = parts.short ? olc.recoverNearest(parts.code, reference.lat, reference.lng) : parts.code;
-    if (!olc.isFull(full)) return null;
-    const area = olc.decode(full);
-    return validCoordinates(area.latitudeCenter, area.longitudeCenter);
+    return decodeFullPlusCode(full);
   } catch {
+    return null;
+  }
+}
+
+export type PlusCodeReferenceSource = "none" | "locality" | "map";
+
+export interface ResolvedPlusCode {
+  fullCode: string;
+  lat: number;
+  lng: number;
+  /** full code = ไม่ต้องใช้จุดอ้างอิง; locality = ใช้ชื่อท้องที่; map = ใช้จุดกลางแผนที่/จุดอ้างอิงที่ส่งมา */
+  reference: PlusCodeReferenceSource;
+  locality: string;
+}
+
+export interface LocationSearchInputClassification {
+  kind: "place" | "plus_code" | "invalid_plus_code";
+  parts?: PlusCodeParts;
+}
+
+/**
+ * ตรวจชนิดข้อความค้นหาก่อนเรียก API:
+ * - Plus Code ที่ถูกต้อง → ถอดในเครื่อง (ไม่ส่งเป็นชื่อสถานที่)
+ * - มี "+" แต่ไม่ใช่ Plus Code ที่ถูกต้อง → แจ้งรูปแบบผิด
+ * - อย่างอื่น → ค้นเป็นชื่อสถานที่
+ */
+export function classifyLocationSearchInput(raw: string): LocationSearchInputClassification {
+  const text = raw.trim();
+  const parts = extractPlusCode(text);
+  if (parts) return { kind: "plus_code", parts };
+  if (text.includes("+")) return { kind: "invalid_plus_code" };
+  return { kind: "place" };
+}
+
+/**
+ * ถอด Plus Code สำหรับช่องค้นหา พร้อมบอกว่าอ้างอิงจากอะไร
+ * - แบบเต็ม: ถอดได้ทันที ไม่ต้องใช้ network
+ * - แบบสั้น: ถ้ามีชื่อท้องที่ จะหาพิกัดอ้างอิงผ่าน Nominatim; ถ้าไม่ได้ใช้ fallbackReference
+ */
+export async function resolvePlusCodeSearch(
+  raw: string,
+  fallbackReference: ParsedCoordinates,
+  signal?: AbortSignal,
+): Promise<ResolvedPlusCode | null> {
+  const parts = extractPlusCode(raw);
+  if (!parts) return null;
+  try {
+    let fullCode = parts.code;
+    let reference: PlusCodeReferenceSource = "none";
+
+    if (parts.short) {
+      let referencePoint = fallbackReference;
+      reference = "map";
+      if (parts.locality) {
+        try {
+          const places = await searchPlaces(parts.locality, signal);
+          if (places.length > 0) {
+            referencePoint = { lat: places[0].lat, lng: places[0].lon };
+            reference = "locality";
+          }
+        } catch (error) {
+          if ((error as { name?: string })?.name === "AbortError") throw error;
+          // ใช้ reference เดิมต่อ
+        }
+      }
+      fullCode = olc.recoverNearest(parts.code, referencePoint.lat, referencePoint.lng);
+    }
+
+    const coords = decodeFullPlusCode(fullCode);
+    if (!coords) return null;
+    return { fullCode, lat: coords.lat, lng: coords.lng, reference, locality: parts.locality };
+  } catch (error) {
+    if ((error as { name?: string })?.name === "AbortError") throw error;
     return null;
   }
 }
@@ -107,21 +196,9 @@ export async function resolveLocationInput(
   const direct = parseCoordinateInput(raw);
   if (direct) return direct;
 
-  const parts = extractPlusCode(raw);
-  if (!parts) return null;
-  if (!parts.short) return parsePlusCodeInput(parts.code, fallbackReference);
-
-  let reference = fallbackReference;
-  if (parts.locality) {
-    try {
-      const places = await searchPlaces(parts.locality, signal);
-      if (places.length > 0) reference = { lat: places[0].lat, lng: places[0].lon };
-    } catch (error) {
-      if ((error as { name?: string })?.name === "AbortError") throw error;
-      // ใช้ reference เดิมต่อ
-    }
-  }
-  return parsePlusCodeInput(parts.code, reference);
+  const resolved = await resolvePlusCodeSearch(raw, fallbackReference, signal);
+  if (!resolved) return null;
+  return { lat: resolved.lat, lng: resolved.lng };
 }
 
 interface NominatimItem {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  classifyLocationSearchInput,
   extractPlusCode,
   parseCoordinateInput,
   parsePlusCodeInput,
   resolveLocationInput,
+  resolvePlusCodeSearch,
 } from "./geocode";
 
 describe("parseCoordinateInput", () => {
@@ -57,5 +59,33 @@ describe("parseCoordinateInput", () => {
     const direct = await resolveLocationInput("13.75,100.5", { lat: 13.0, lng: 100.0 });
     expect(direct).toEqual({ lat: 13.75, lng: 100.5 });
     expect(await resolveLocationInput("ไม่ใช่พิกัด", { lat: 13.0, lng: 100.0 })).toBeNull();
+  });
+});
+
+describe("unified location search", () => {
+  it("classifies place names, valid Plus Codes and malformed Plus Codes", () => {
+    expect(classifyLocationSearchInput("มหาวิทยาลัยเกษตรศาสตร์")).toEqual({ kind: "place" });
+    const short = classifyLocationSearchInput("WH8J+FV Bangkok");
+    expect(short.kind).toBe("plus_code");
+    expect(short.parts?.code).toBe("WH8J+FV");
+    expect(short.parts?.locality).toBe("Bangkok");
+    expect(classifyLocationSearchInput("7P52WH8J+FV").kind).toBe("plus_code");
+    expect(classifyLocationSearchInput("WH8J+ZZZ Bangkok").kind).toBe("invalid_plus_code");
+  });
+
+  it("resolves a full Plus Code for search without a reference", async () => {
+    const resolved = await resolvePlusCodeSearch("7P52WH8J+FV", { lat: 0, lng: 0 });
+    expect(resolved).not.toBeNull();
+    expect(resolved?.fullCode).toBe("7P52WH8J+FV");
+    expect(resolved?.reference).toBe("none");
+    expect(resolved?.lat).toBeCloseTo(13.9161875, 5);
+    expect(resolved?.lng).toBeCloseTo(100.5821875, 5);
+  });
+
+  it("recovers a short Plus Code from the map reference when no locality is given", async () => {
+    const resolved = await resolvePlusCodeSearch("WH8J+FV", { lat: 13.7563, lng: 100.5018 });
+    expect(resolved?.fullCode).toBe("7P52WH8J+FV");
+    expect(resolved?.reference).toBe("map");
+    expect(resolved?.lat).toBeCloseTo(13.9161875, 5);
   });
 });

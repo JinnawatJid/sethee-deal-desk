@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Icon } from "./Icon";
-import { resolveLocationInput, searchPlaces, type PlaceResult } from "../lib/geocode";
+import {
+  classifyLocationSearchInput,
+  resolveLocationInput,
+  resolvePlusCodeSearch,
+  searchPlaces,
+  type PlaceResult,
+} from "../lib/geocode";
 import type { SuggestedJobSource } from "../lib/overpass";
 import {
   distanceKmBetween,
@@ -262,7 +268,17 @@ export function LocationPicker({
   const handleSearch = async () => {
     const q = query.trim();
     if (q.length < 2) {
-      setSearchError("พิมพ์ชื่อสถานที่หรือโครงการอย่างน้อย 2 ตัวอักษร");
+      setSearchError("พิมพ์ชื่อสถานที่/โครงการ หรือ Plus Code อย่างน้อย 2 ตัวอักษร");
+      return;
+    }
+
+    const classification = classifyLocationSearchInput(q);
+    if (classification.kind === "invalid_plus_code") {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setSearching(false);
+      setResults([]);
+      setSearchError("รูปแบบ Plus Code ไม่ถูกต้อง — ตัวอย่าง “WH8J+FV Bangkok” หรือ “7P52WH8J+FV”");
       return;
     }
 
@@ -281,10 +297,42 @@ export function LocationPicker({
     setSearchError("");
     setResults([]);
     try {
+      if (classification.kind === "plus_code") {
+        const center = mapRef.current?.getCenter();
+        const fallback = center
+          ? { lat: center.lat, lng: center.lng }
+          : { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] };
+        const resolved = await resolvePlusCodeSearch(q, fallback, controller.signal);
+        if (!resolved) {
+          if (!controller.signal.aborted) {
+            setSearchError("ถอด Plus Code ไม่สำเร็จ — ตรวจสอบรูปแบบอีกครั้ง หรือใช้แบบเต็ม เช่น 7P52WH8J+FV");
+          }
+          return;
+        }
+        const note =
+          resolved.reference === "locality"
+            ? `อ้างอิงชื่อท้องที่ ${resolved.locality}`
+            : resolved.reference === "map"
+              ? "อ้างอิงจุดกลางแผนที่ปัจจุบัน"
+              : "รหัสเต็ม — ไม่ต้องใช้จุดอ้างอิง";
+        setResults([
+          {
+            id: `plus-${resolved.fullCode}`,
+            label: resolved.fullCode,
+            lat: resolved.lat,
+            lon: resolved.lng,
+            kind: "plus_code",
+            fullCode: resolved.fullCode,
+            note,
+          },
+        ]);
+        return;
+      }
+
       const found = await searchPlaces(q, controller.signal);
       setResults(found);
       if (found.length === 0) {
-        setSearchError("ไม่พบสถานที่นี้ — ลองชื่ออื่น หรือคลิกบนแผนที่เพื่อปักหมุดเอง");
+        setSearchError("ไม่พบสถานที่นี้ — ลองชื่ออื่น หรือพิมพ์ Plus Code เช่น WH8J+FV Bangkok");
       }
     } catch (error) {
       if ((error as Error).name !== "AbortError") {
@@ -298,7 +346,7 @@ export function LocationPicker({
   const chooseResult = (place: PlaceResult) => {
     onChange(roundCoord(place.lat), roundCoord(place.lon));
     setResults([]);
-    setQuery(place.label);
+    setQuery(place.kind === "plus_code" ? (place.fullCode ?? place.label) : place.label);
     setSearchError("");
     mapRef.current?.setView([place.lat, place.lon], 13);
   };
@@ -307,7 +355,7 @@ export function LocationPicker({
     <div className="location-picker">
       <div className="location-search">
         <label className="field-label" htmlFor="location-search-input">
-          ค้นหาชื่อสถานที่ / โครงการ (ไม่บังคับ)
+          ค้นหาชื่อสถานที่ / โครงการ หรือ Plus Code (ไม่บังคับ)
         </label>
         <div className="location-search-row">
           <input
@@ -322,7 +370,7 @@ export function LocationPicker({
                 void handleSearch();
               }
             }}
-            placeholder="เช่น มหาวิทยาลัยเกษตรศาสตร์ / เดอะมอลล์ งามวงศ์วาน"
+            placeholder="เช่น มหาวิทยาลัยเกษตรศาสตร์ หรือ WH8J+FV Bangkok"
             autoComplete="off"
           />
           <button type="button" className="btn btn--ghost" onClick={() => void handleSearch()} disabled={searching}>
@@ -330,8 +378,8 @@ export function LocationPicker({
           </button>
         </div>
         <p className="field-hint">
-          ค้นหาเมื่อกดปุ่มเท่านั้น — ข้อมูลจาก OpenStreetMap (Nominatim) ประเทศไทย อาจไม่ครบทุกโครงการ
-          หากไม่พบ ให้ใช้ช่องวางพิกัด/Plus Code จาก Google Maps ด้านล่างแผนที่
+          รองรับชื่อสถานที่/โครงการ (OpenStreetMap Nominatim ประเทศไทย) และ Plus Code แบบเต็มหรือแบบสั้นพร้อมชื่อเมือง
+          — ค้นหาเมื่อกดปุ่มหรือ Enter เท่านั้น ไม่มี autocomplete
         </p>
       </div>
 
@@ -347,7 +395,20 @@ export function LocationPicker({
             <li key={place.id}>
               <button type="button" className="location-result" onClick={() => chooseResult(place)}>
                 <Icon name="pin" size={15} />
-                <span>{place.label}</span>
+                {place.kind === "plus_code" ? (
+                  <span className="location-result-body">
+                    <span className="location-result-head">
+                      <span className="plus-code-badge">Plus Code</span>
+                      <span className="location-result-title">{place.fullCode ?? place.label}</span>
+                    </span>
+                    <span className="location-result-meta">
+                      {place.lat.toFixed(6)}, {place.lon.toFixed(6)}
+                      {place.note ? ` · ${place.note}` : ""}
+                    </span>
+                  </span>
+                ) : (
+                  <span>{place.label}</span>
+                )}
               </button>
             </li>
           ))}
