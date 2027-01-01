@@ -35,31 +35,7 @@ export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; on
 
   return (
     <div className="stack">
-      <section className="hero">
-        <div className="hero-copy">
-          <h1>ทรัพย์ที่กำลังพิจารณา</h1>
-          <p>
-            บันทึกทรัพย์ที่คุณกำลังดูอยู่ พร้อมข้อมูลทำเล แหล่งงาน และการเดินทางในละแวกนั้น
-            เพื่อนำไปใช้ตัดสินใจลงทุน
-          </p>
-          <div className="hero-actions">
-            <a className="btn btn--primary" href="#/new">
-              <Icon name="plus" size={16} />
-              เพิ่มทรัพย์ที่กำลังพิจารณา
-            </a>
-          </div>
-        </div>
-
-        <aside className="hero-note" aria-label="สรุปข้อมูลทำเลที่ต้องดู">
-          <span>สิ่งที่ต้องดู</span>
-          <strong>
-            แหล่งงาน 1–2 กม.
-            <br />
-            + เดินทางสะดวก
-          </strong>
-          <p>ย่านธุรกิจ · นิคมอุตสาหกรรม · มหาวิทยาลัย · ศูนย์ราชการ · BTS MRT Airport Rail Link</p>
-        </aside>
-      </section>
+      <h1 className="visually-hidden">รายการทรัพย์ที่กำลังพิจารณา</h1>
 
       {candidates.length === 0 ? (
         <>

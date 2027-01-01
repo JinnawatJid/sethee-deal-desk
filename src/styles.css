@@ -286,90 +286,6 @@ a {
   box-shadow: var(--shadow-sm);
 }
 
-/* Hero */
-.hero {
-  display: grid;
-  grid-template-columns: 1.4fr 0.75fr;
-  gap: 26px;
-  align-items: center;
-  padding: 30px 32px;
-  border-radius: 22px;
-  color: #eef5f1;
-  background:
-    radial-gradient(600px 320px at 90% -20%, rgba(199, 154, 46, 0.35), transparent 60%),
-    radial-gradient(500px 300px at 0% 120%, rgba(69, 199, 149, 0.22), transparent 60%),
-    linear-gradient(135deg, #0f241c, #0a1712 70%);
-  box-shadow: 0 30px 60px -40px rgba(10, 23, 18, 0.9);
-}
-
-.hero-eyebrow {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: #d9b55e;
-}
-
-.hero h1 {
-  margin-top: 8px;
-  font-size: 34px;
-  letter-spacing: -0.025em;
-}
-
-.hero-copy > p {
-  margin-top: 10px;
-  max-width: 560px;
-  font-size: 13.5px;
-  color: rgba(238, 245, 241, 0.76);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.hero-actions .btn--ghost {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: #eef5f1;
-}
-
-.hero-actions .btn--ghost:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.hero-note {
-  padding: 18px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.hero-note span {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(238, 245, 241, 0.55);
-}
-
-.hero-note strong {
-  display: block;
-  margin-top: 4px;
-  font-size: 20px;
-  line-height: 1.4;
-  color: #fff;
-}
-
-.hero-note p {
-  margin-top: 8px;
-  font-size: 11px;
-  line-height: 1.6;
-  color: rgba(238, 245, 241, 0.62);
-}
-
 /* List */
 .list-section {
   display: flex;
@@ -1114,19 +1030,6 @@ a {
 
 /* Responsive */
 @media (max-width: 860px) {
-  .hero {
-    grid-template-columns: 1fr;
-    padding: 24px 22px;
-  }
-
-  .hero h1 {
-    font-size: 28px;
-  }
-
-  .hero-note strong {
-    font-size: 18px;
-  }
-
   .candidate-grid {
     grid-template-columns: 1fr;
   }
