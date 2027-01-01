@@ -24,7 +24,6 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
 
 export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; onDelete: (id: string) => void }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [view, setView] = useState<"list" | "map">("list");
 
   const counts = useMemo(() => {
     const result: Record<Filter, number> = { all: candidates.length, considering: 0, passed: 0, unsure: 0, rejected: 0 };
@@ -68,31 +67,34 @@ export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; on
       </section>
 
       {candidates.length === 0 ? (
-        <section className="card empty-state">
-          <span className="empty-icon">
-            <Icon name="sparkles" size={26} />
-          </span>
-          <h2>ยังไม่มีทรัพย์ในรายการ</h2>
-          <p>
-            เริ่มจากทรัพย์ที่คุณกำลังดูอยู่หนึ่งรายการ แล้วบันทึกว่าแหล่งงานและการเดินทางในละแวกนั้นเป็นอย่างไร
-            ตามกฎทองข้อ 1
-          </p>
-          <ol className="empty-steps">
-            <li>
-              <span>1</span>เพิ่มทรัพย์และลิงก์ประกาศที่คุณกำลังดู
-            </li>
-            <li>
-              <span>2</span>บันทึกแหล่งงานในระยะ 1–2 กม. และการเดินทาง
-            </li>
-            <li>
-              <span>3</span>เลือกสถานะ: ผ่านกฎข้อ 1 / ยังไม่แน่ใจ / ตัดออก
-            </li>
-          </ol>
-          <a className="btn btn--primary" href="#/new">
-            <Icon name="plus" size={16} />
-            เพิ่มทรัพย์แรก
-          </a>
-        </section>
+        <>
+          <MapView candidates={[]} />
+          <section className="card empty-state">
+            <span className="empty-icon">
+              <Icon name="sparkles" size={26} />
+            </span>
+            <h2>ยังไม่มีทรัพย์ในรายการ</h2>
+            <p>
+              เริ่มจากทรัพย์ที่คุณกำลังดูอยู่หนึ่งรายการ แล้วบันทึกว่าแหล่งงานและการเดินทางในละแวกนั้นเป็นอย่างไร
+              ตามกฎทองข้อ 1
+            </p>
+            <ol className="empty-steps">
+              <li>
+                <span>1</span>เพิ่มทรัพย์และลิงก์ประกาศที่คุณกำลังดู
+              </li>
+              <li>
+                <span>2</span>บันทึกแหล่งงานในระยะ 1–2 กม. และการเดินทาง
+              </li>
+              <li>
+                <span>3</span>เลือกสถานะ: ผ่านกฎข้อ 1 / ยังไม่แน่ใจ / ตัดออก
+              </li>
+            </ol>
+            <a className="btn btn--primary" href="#/new">
+              <Icon name="plus" size={16} />
+              เพิ่มทรัพย์แรก
+            </a>
+          </section>
+        </>
       ) : (
         <section className="list-section" aria-label="รายการทรัพย์ที่กำลังพิจารณา">
           <div className="list-bar">
@@ -116,48 +118,26 @@ export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; on
             </a>
           </div>
 
-          <div className="view-switch" role="group" aria-label="มุมมองรายการ">
-            <button
-              type="button"
-              className={`view-btn ${view === "list" ? "is-active" : ""}`}
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
-            >
-              <Icon name="list" size={15} />
-              รายการ
-            </button>
-            <button
-              type="button"
-              className={`view-btn ${view === "map" ? "is-active" : ""}`}
-              aria-pressed={view === "map"}
-              onClick={() => setView("map")}
-            >
-              <Icon name="pin" size={15} />
-              แผนที่
-            </button>
-          </div>
+          <MapView
+            candidates={filtered}
+            emptyTitle={filter !== "all" ? "ไม่มีทรัพย์ในตัวกรองนี้ที่ปักหมุด" : undefined}
+            emptyHint={filter !== "all" ? "ลองเลือก “ทั้งหมด” หรือเปลี่ยนสถานะของทรัพย์" : undefined}
+          />
 
-          <div className={`explorer view-${view}`}>
-            <div className="explorer-list">
-              {filtered.length === 0 ? (
-                <div className="card filter-empty">
-                  <p>ไม่มีทรัพย์ในสถานะ “{getFilterLabel(filter)}”</p>
-                  <button type="button" className="link-btn" onClick={() => setFilter("all")}>
-                    ดูทั้งหมด
-                  </button>
-                </div>
-              ) : (
-                <div className="candidate-grid">
-                  {filtered.map((candidate) => (
-                    <CandidateCard key={candidate.id} candidate={candidate} onDelete={onDelete} />
-                  ))}
-                </div>
-              )}
+          {filtered.length === 0 ? (
+            <div className="card filter-empty">
+              <p>ไม่มีทรัพย์ในสถานะ “{getFilterLabel(filter)}”</p>
+              <button type="button" className="link-btn" onClick={() => setFilter("all")}>
+                ดูทั้งหมด
+              </button>
             </div>
-            <aside className="explorer-map">
-              <MapView candidates={filtered} />
-            </aside>
-          </div>
+          ) : (
+            <div className="candidate-grid">
+              {filtered.map((candidate) => (
+                <CandidateCard key={candidate.id} candidate={candidate} onDelete={onDelete} />
+              ))}
+            </div>
+          )}
         </section>
       )}
     </div>

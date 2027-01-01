@@ -23,7 +23,15 @@ import {
  * - คลิกหมุด → popup สรุป + ลิงก์แก้ไข
  * - วงกลม 1 กม. (เส้นประ) และ 2 กม. (เส้นทึบ) รอบหมุดที่เลือก
  */
-export function MapView({ candidates }: { candidates: Candidate[] }) {
+export function MapView({
+  candidates,
+  emptyTitle = "ยังไม่มีทรัพย์ที่ปักหมุด",
+  emptyHint = "เปิด “แก้ไข” ที่ทรัพย์ แล้วคลิกบนแผนที่เพื่อปักหมุด",
+}: {
+  candidates: Candidate[];
+  emptyTitle?: string;
+  emptyHint?: string;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -192,8 +200,8 @@ export function MapView({ candidates }: { candidates: Candidate[] }) {
         {pinned.length === 0 && (
           <div className="map-empty-overlay">
             <Icon name="pin" size={24} />
-            <strong>ยังไม่มีทรัพย์ที่ปักหมุด</strong>
-            <span>เปิด “แก้ไข” ที่ทรัพย์ แล้วคลิกบนแผนที่เพื่อปักหมุด</span>
+            <strong>{emptyTitle}</strong>
+            <span>{emptyHint}</span>
           </div>
         )}
       </div>

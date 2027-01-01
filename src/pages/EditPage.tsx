@@ -47,8 +47,7 @@ export function EditPage({
     setDraft((current) => ({ ...current, [key]: value }));
   };
 
-  const distanceInRange =
-    draft.distanceKm !== null && draft.distanceKm >= 1 && draft.distanceKm <= 2;
+  const distanceInRange = draft.distanceKm !== null && draft.distanceKm >= 1 && draft.distanceKm <= 2;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -62,6 +61,20 @@ export function EditPage({
     }
     setError("");
     onSave({ ...draft, name: draft.name.trim(), area: draft.area.trim(), listingUrl: draft.listingUrl.trim() });
+  };
+
+  const handleQuickReject = () => {
+    const fallbackName =
+      draft.latitude !== null && draft.longitude !== null
+        ? `ทรัพย์ที่ (${draft.latitude.toFixed(3)}, ${draft.longitude.toFixed(3)})`
+        : "ทรัพย์ไม่มีชื่อ";
+    onSave({
+      ...draft,
+      name: draft.name.trim() || fallbackName,
+      area: draft.area.trim(),
+      listingUrl: draft.listingUrl.trim(),
+      status: "rejected",
+    });
   };
 
   return (
@@ -80,93 +93,30 @@ export function EditPage({
           <header className="form-card-head">
             <span className="step">01</span>
             <div>
-              <h2>ข้อมูลทรัพย์</h2>
-              <p>ข้อเท็จจริงจากประกาศหรือจากการไปดูจริง</p>
+              <h2>ตำแหน่งทรัพย์บนแผนที่</h2>
+              <p>เริ่มจากตำแหน่งก่อน — ถ้าไม่มีแหล่งงานในระยะ 1–2 กม. ก็หยุดตรวจได้เลย</p>
             </div>
           </header>
           <div className="form-body">
-            <div className="grid-2">
-              <div className="field">
-                <label className="field-label" htmlFor="candidate-name">
-                  ชื่อทรัพย์ / โครงการ <span className="required-mark">*</span>
-                </label>
-                <input
-                  id="candidate-name"
-                  className="input"
-                  type="text"
-                  value={draft.name}
-                  onChange={(event) => set("name", event.target.value)}
-                  placeholder="เช่น คอนโด 1 นอน · อ่อนนุช"
-                  autoComplete="off"
-                />
-              </div>
-              <div className="field">
-                <label className="field-label" htmlFor="candidate-area">
-                  ทำเล / เขต
-                </label>
-                <input
-                  id="candidate-area"
-                  className="input"
-                  type="text"
-                  value={draft.area}
-                  onChange={(event) => set("area", event.target.value)}
-                  placeholder="เช่น อ่อนนุช, กรุงเทพฯ"
-                  autoComplete="off"
-                />
-              </div>
-            </div>
+            <LocationPicker
+              latitude={draft.latitude}
+              longitude={draft.longitude}
+              onChange={(latitude, longitude) => setDraft((current) => ({ ...current, latitude, longitude }))}
+            />
 
-            <div className="field">
-              <label className="field-label" htmlFor="candidate-url">
-                ลิงก์ประกาศ
-              </label>
-              <input
-                id="candidate-url"
-                className="input"
-                type="url"
-                value={draft.listingUrl}
-                onChange={(event) => set("listingUrl", event.target.value)}
-                placeholder="https://..."
-                autoComplete="off"
-              />
-              <p className="field-hint">ไม่บังคับ — ใส่ลิงก์ประกาศที่คุณกำลังดูอยู่เพื่อกลับมาเปิดดูได้</p>
-            </div>
-
-            <div className="grid-2">
-              <div className="field">
-                <label className="field-label" htmlFor="candidate-price">
-                  ราคาที่ประกาศ (บาท)
-                </label>
-                <input
-                  id="candidate-price"
-                  className="input"
-                  type="number"
-                  min={0}
-                  step={1000}
-                  inputMode="numeric"
-                  value={draft.price ?? ""}
-                  onChange={(event) => set("price", parseNullableNumber(event.target.value))}
-                  placeholder="เช่น 2900000"
-                />
+            <div className="quick-reject">
+              <div>
+                <strong>ไม่ผ่านตั้งแต่แผนที่?</strong>
+                <p>
+                  ถ้าไม่พบแหล่งงานในระยะ 1–2 กม. จากจุดนี้ ไม่ต้องกรอกส่วนที่เหลือ —
+                  บันทึกเป็น “ตัดออก” ได้ทันที
+                </p>
               </div>
-              <div className="field">
-                <label className="field-label" htmlFor="candidate-rent">
-                  ค่าเช่าที่ประกาศ (บาท/เดือน)
-                </label>
-                <input
-                  id="candidate-rent"
-                  className="input"
-                  type="number"
-                  min={0}
-                  step={500}
-                  inputMode="numeric"
-                  value={draft.rent ?? ""}
-                  onChange={(event) => set("rent", parseNullableNumber(event.target.value))}
-                  placeholder="เช่น 15500"
-                />
-              </div>
+              <button type="button" className="btn btn--ghost btn--danger-text" onClick={handleQuickReject}>
+                <Icon name="trash" size={15} />
+                ไม่ผ่าน — ตัดออกและบันทึก
+              </button>
             </div>
-            <p className="field-hint">ราคาและค่าเช่าที่ประกาศเป็นข้อมูลประกอบเท่านั้น ยังไม่ถูกนำไปคำนวณใด ๆ</p>
           </div>
         </section>
 
@@ -296,10 +246,114 @@ export function EditPage({
                 placeholder="เช่น เดินจากสถานี 7 นาที / มีสำนักงานใกล้ ๆ / ต้องไปเช็กจำนวนพนักงานอีกครั้ง"
               />
             </div>
+          </div>
+        </section>
 
+        <section className="card form-card">
+          <header className="form-card-head">
+            <span className="step">03</span>
+            <div>
+              <h2>ข้อมูลทรัพย์</h2>
+              <p>ข้อเท็จจริงจากประกาศหรือจากการไปดูจริง</p>
+            </div>
+          </header>
+          <div className="form-body">
+            <div className="grid-2">
+              <div className="field">
+                <label className="field-label" htmlFor="candidate-name">
+                  ชื่อทรัพย์ / โครงการ <span className="required-mark">*</span>
+                </label>
+                <input
+                  id="candidate-name"
+                  className="input"
+                  type="text"
+                  value={draft.name}
+                  onChange={(event) => set("name", event.target.value)}
+                  placeholder="เช่น คอนโด 1 นอน · อ่อนนุช"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="candidate-area">
+                  ทำเล / เขต
+                </label>
+                <input
+                  id="candidate-area"
+                  className="input"
+                  type="text"
+                  value={draft.area}
+                  onChange={(event) => set("area", event.target.value)}
+                  placeholder="เช่น อ่อนนุช, กรุงเทพฯ"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="candidate-url">
+                ลิงก์ประกาศ
+              </label>
+              <input
+                id="candidate-url"
+                className="input"
+                type="url"
+                value={draft.listingUrl}
+                onChange={(event) => set("listingUrl", event.target.value)}
+                placeholder="https://..."
+                autoComplete="off"
+              />
+              <p className="field-hint">ไม่บังคับ — ใส่ลิงก์ประกาศที่คุณกำลังดูอยู่เพื่อกลับมาเปิดดูได้</p>
+            </div>
+
+            <div className="grid-2">
+              <div className="field">
+                <label className="field-label" htmlFor="candidate-price">
+                  ราคาที่ประกาศ (บาท)
+                </label>
+                <input
+                  id="candidate-price"
+                  className="input"
+                  type="number"
+                  min={0}
+                  step={1000}
+                  inputMode="numeric"
+                  value={draft.price ?? ""}
+                  onChange={(event) => set("price", parseNullableNumber(event.target.value))}
+                  placeholder="เช่น 2900000"
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="candidate-rent">
+                  ค่าเช่าที่ประกาศ (บาท/เดือน)
+                </label>
+                <input
+                  id="candidate-rent"
+                  className="input"
+                  type="number"
+                  min={0}
+                  step={500}
+                  inputMode="numeric"
+                  value={draft.rent ?? ""}
+                  onChange={(event) => set("rent", parseNullableNumber(event.target.value))}
+                  placeholder="เช่น 15500"
+                />
+              </div>
+            </div>
+            <p className="field-hint">ราคาและค่าเช่าที่ประกาศเป็นข้อมูลประกอบเท่านั้น ยังไม่ถูกนำไปคำนวณใด ๆ</p>
+          </div>
+        </section>
+
+        <section className="card form-card">
+          <header className="form-card-head">
+            <span className="step">04</span>
+            <div>
+              <h2>สถานะการพิจารณา + บันทึก</h2>
+              <p>คุณเป็นคนเลือกเองจากสิ่งที่อ่านและเห็น — แอปไม่ได้ให้คะแนนอัตโนมัติ</p>
+            </div>
+          </header>
+          <div className="form-body">
             <fieldset className="fieldset">
               <legend className="field-label">สถานะการพิจารณา</legend>
-              <p className="fieldset-hint">คุณเป็นคนเลือกเองจากสิ่งที่อ่านและเห็น — แอปไม่ได้ให้คะแนนอัตโนมัติ</p>
               <div className="status-options">
                 {STATUS_OPTIONS.map((option) => (
                   <label
@@ -323,56 +377,37 @@ export function EditPage({
                 ))}
               </div>
             </fieldset>
-          </div>
-        </section>
 
-        <section className="card form-card">
-          <header className="form-card-head">
-            <span className="step">03</span>
-            <div>
-              <h2>ตำแหน่งบนแผนที่</h2>
-              <p>ไม่บังคับ — ใช้แสดงหมุดของทรัพย์นี้ในหน้ารายการ</p>
+            {error && (
+              <p className="form-error" role="alert">
+                <Icon name="alert" size={16} />
+                {error}
+              </p>
+            )}
+
+            <div className="form-actions">
+              <button type="submit" className="btn btn--primary">
+                <Icon name="check" size={16} />
+                {isEdit ? "บันทึกการแก้ไข" : "เพิ่มเข้าทะเบียนพิจารณา"}
+              </button>
+              <a className="btn btn--ghost" href="#/">
+                ยกเลิก
+              </a>
+              {isEdit && (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--danger-text push-right"
+                  onClick={() => {
+                    if (window.confirm(`ลบ “${draft.name}” ออกจากรายการหรือไม่?`)) onDelete(draft.id);
+                  }}
+                >
+                  <Icon name="trash" size={15} />
+                  ลบทรัพย์นี้
+                </button>
+              )}
             </div>
-          </header>
-          <div className="form-body">
-            <LocationPicker
-              latitude={draft.latitude}
-              longitude={draft.longitude}
-              onChange={(latitude, longitude) =>
-                setDraft((current) => ({ ...current, latitude, longitude }))
-              }
-            />
           </div>
         </section>
-
-        {error && (
-          <p className="form-error" role="alert">
-            <Icon name="alert" size={16} />
-            {error}
-          </p>
-        )}
-
-        <div className="form-actions">
-          <button type="submit" className="btn btn--primary">
-            <Icon name="check" size={16} />
-            {isEdit ? "บันทึกการแก้ไข" : "เพิ่มเข้าทะเบียนพิจารณา"}
-          </button>
-          <a className="btn btn--ghost" href="#/">
-            ยกเลิก
-          </a>
-          {isEdit && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--danger-text push-right"
-              onClick={() => {
-                if (window.confirm(`ลบ “${draft.name}” ออกจากรายการหรือไม่?`)) onDelete(draft.id);
-              }}
-            >
-              <Icon name="trash" size={15} />
-              ลบทรัพย์นี้
-            </button>
-          )}
-        </div>
       </form>
     </div>
   );

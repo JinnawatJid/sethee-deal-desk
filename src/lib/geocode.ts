@@ -5,6 +5,48 @@ export interface PlaceResult {
   lon: number;
 }
 
+export interface ParsedCoordinates {
+  lat: number;
+  lng: number;
+}
+
+function validCoordinates(lat: number, lng: number): ParsedCoordinates | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
+}
+
+/**
+ * รับพิกัดที่ผู้ใช้คัดลอกมาจาก Google Maps:
+ * - "13.744127, 100.501556"
+ * - "…/@13.744127,100.501556,17z"
+ * - "…!3d13.744127!4d100.501556"
+ * - "…?q=13.744127,100.501556"
+ * ไม่อ่าน/ไม่ขยายลิงก์ย่อ (maps.app.goo.gl) — ต้องคัดลอกพิกัดเอง
+ */
+export function parseCoordinateInput(raw: string): ParsedCoordinates | null {
+  const text = raw.trim();
+  if (!text) return null;
+
+  // 1) วางเป็นคู่พิกัดตรง ๆ
+  const pair = text.match(/^\(?\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*\)?$/);
+  if (pair) return validCoordinates(Number(pair[1]), Number(pair[2]));
+
+  // 2) Google Maps place pin: !3dLAT!4dLNG (แม่นกว่าค่า @ ซึ่งเป็นศูนย์กลางกล้อง)
+  const place = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+  if (place) return validCoordinates(Number(place[1]), Number(place[2]));
+
+  // 3) URL camera centre: /@LAT,LNG,17z
+  const at = text.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  if (at) return validCoordinates(Number(at[1]), Number(at[2]));
+
+  // 4) query parameter: ?q=LAT,LNG / ?ll=LAT,LNG / ?query=LAT,LNG
+  const query = text.match(/[?&](?:q|ll|query|destination)=(-?\d+(?:\.\d+)?)(?:,|%2C|%2c)(-?\d+(?:\.\d+)?)/);
+  if (query) return validCoordinates(Number(query[1]), Number(query[2]));
+
+  return null;
+}
+
 interface NominatimItem {
   place_id?: number;
   display_name?: string;
