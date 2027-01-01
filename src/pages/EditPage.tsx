@@ -186,7 +186,7 @@ export function EditPage({
           <header className="form-card-head">
             <span className="step">01</span>
             <div>
-              <h2>ตรวจตามกฎทองข้อ 1</h2>
+              <h2>ทำเล</h2>
               <p>เริ่มจากตำแหน่งก่อน ถ้าไม่มีแหล่งงานในระยะ 1–2 กม. ก็หยุดตรวจได้เลย</p>
             </div>
           </header>
