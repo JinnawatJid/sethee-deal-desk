@@ -23,7 +23,37 @@ describe("candidate model", () => {
     expect(draft.latitude).toBeNull();
     expect(draft.longitude).toBeNull();
     expect(draft.jobSourcePins).toEqual([]);
+    expect(draft.transportPins).toEqual([]);
     expect(draft.id).toBeTruthy();
+  });
+
+  it("keeps valid transport pins and preserves the SRT mode", () => {
+    const normalized = normalizeCandidate({
+      name: "ใกล้สถานี",
+      transportPins: [
+        {
+          name: "ดอนเมือง",
+          mode: "srt",
+          latitude: 13.914688,
+          longitude: 100.597869,
+          osmId: "node/7787093478",
+          network: "รถไฟฟ้าชานเมือง สายสีแดง",
+        },
+        { name: "ซ้ำ", mode: "bus", latitude: 13.9, longitude: 100.6, id: "dup" },
+        { name: "ซ้ำอีก", mode: "bus", latitude: 13.9, longitude: 100.6, id: "dup" },
+        { name: "ประเภทไม่รู้จัก", mode: "spaceship", latitude: 13.9, longitude: 100.6 },
+        { name: "พิกัดเสีย", mode: "rail", latitude: 200, longitude: 100.6 },
+      ],
+    });
+    expect(normalized?.transportPins).toHaveLength(3);
+    expect(normalized?.transportPins[0]).toMatchObject({
+      name: "ดอนเมือง",
+      mode: "srt",
+      osmId: "node/7787093478",
+      source: "osm",
+    });
+    expect(normalized?.transportPins[1].mode).toBe("bus");
+    expect(normalized?.transportPins[2].mode).toBe("other");
   });
 
   it("keeps valid job-source pins, dedupes ids and rejects invalid coordinates", () => {
@@ -126,6 +156,7 @@ describe("display helpers", () => {
       "อื่น ๆ: โรงพยาบาล",
     ]);
     expect(describeSelections(["bts", "arl"], TRANSPORT_OPTIONS, "")).toEqual(["BTS", "Airport Rail Link"]);
+    expect(describeSelections(["srt"], TRANSPORT_OPTIONS, "")).toEqual(["SRT Red Line"]);
   });
 
   it("only accepts http(s) listing links", () => {

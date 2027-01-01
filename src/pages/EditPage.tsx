@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { JobSourceFinder } from "../components/JobSourceFinder";
 import { LocationPicker } from "../components/LocationPicker";
+import { TransitFinder } from "../components/TransitFinder";
 import type { SuggestedJobSource } from "../lib/overpass";
+import type { TransitSuggestion } from "../lib/transit";
 import {
   createCandidateDraft,
   isHttpUrl,
@@ -12,6 +14,7 @@ import {
   type Candidate,
   type CandidateStatus,
   type JobSourcePin,
+  type TransportPin,
 } from "../lib/model";
 import { RULE_ONE } from "../lib/rules";
 
@@ -53,12 +56,22 @@ export function EditPage({
   const [hoveredSuggestionId, setHoveredSuggestionId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ id: string; nonce: number } | null>(null);
 
+  // ผลค้นหาสถานีเดินทางก็เป็นข้อมูลชั่วคราวเช่นกัน แชร์รายการกับแผนที่
+  const [transitSuggestions, setTransitSuggestions] = useState<TransitSuggestion[]>([]);
+  const [selectedTransitIds, setSelectedTransitIds] = useState<string[]>([]);
+  const [hoveredTransitId, setHoveredTransitId] = useState<string | null>(null);
+  const [transitFocusRequest, setTransitFocusRequest] = useState<{ id: string; nonce: number } | null>(null);
+
   useEffect(() => {
     setSuggestions([]);
     setSelectedSuggestionIds([]);
     setOnlySelectedSuggestions(false);
     setHoveredSuggestionId(null);
     setFocusRequest(null);
+    setTransitSuggestions([]);
+    setSelectedTransitIds([]);
+    setHoveredTransitId(null);
+    setTransitFocusRequest(null);
   }, [draft.latitude, draft.longitude]);
 
   const set = <K extends keyof Candidate>(key: K, value: Candidate[K]) => {
@@ -114,6 +127,49 @@ export function EditPage({
     setDraft((current) => ({ ...current, jobSourcePins: current.jobSourcePins.filter((pin) => pin.id !== id) }));
   };
 
+  const addTransportPins = (pins: TransportPin[]) => {
+    setDraft((current) => {
+      const existingOsmIds = new Set(current.transportPins.map((pin) => pin.osmId).filter(Boolean));
+      const fresh = pins.filter((pin) => !pin.osmId || !existingOsmIds.has(pin.osmId));
+      if (fresh.length === 0) return current;
+
+      const transport = new Set(current.transport);
+      let transportOther = current.transportOther;
+      for (const pin of fresh) {
+        if (pin.mode === "bts" || pin.mode === "mrt" || pin.mode === "arl" || pin.mode === "srt") {
+          transport.add(pin.mode);
+        } else if (pin.mode === "rail" || pin.mode === "bus") {
+          transport.add("other");
+          if (!transportOther.trim()) transportOther = pin.mode === "bus" ? "รถประจำทาง" : "รถไฟ";
+        }
+      }
+
+      return {
+        ...current,
+        transportPins: [...current.transportPins, ...fresh],
+        transport: Array.from(transport),
+        transportOther,
+      };
+    });
+  };
+
+  const removeTransportPin = (id: string) => {
+    setDraft((current) => ({
+      ...current,
+      transportPins: current.transportPins.filter((pin) => pin.id !== id),
+    }));
+  };
+
+  const toggleTransitSelection = (osmId: string) => {
+    setSelectedTransitIds((current) =>
+      current.includes(osmId) ? current.filter((id) => id !== osmId) : [...current, osmId],
+    );
+  };
+
+  const focusTransit = (osmId: string) => {
+    setTransitFocusRequest({ id: osmId, nonce: Date.now() });
+  };
+
   const toggleSuggestionSelection = (osmId: string) => {
     setSelectedSuggestionIds((current) =>
       current.includes(osmId) ? current.filter((id) => id !== osmId) : [...current, osmId],
@@ -158,6 +214,12 @@ export function EditPage({
               hoveredSuggestionId={hoveredSuggestionId}
               focusRequest={focusRequest}
               onToggleSuggestion={toggleSuggestionSelection}
+              transportPins={draft.transportPins}
+              transitSuggestions={transitSuggestions}
+              selectedTransitIds={selectedTransitIds}
+              hoveredTransitId={hoveredTransitId}
+              focusTransitRequest={transitFocusRequest}
+              onToggleTransitSuggestion={toggleTransitSelection}
               onChange={(latitude, longitude) => setDraft((current) => ({ ...current, latitude, longitude }))}
             />
 
@@ -282,6 +344,20 @@ export function EditPage({
                 </div>
               )}
             </fieldset>
+
+            <TransitFinder
+              latitude={draft.latitude}
+              longitude={draft.longitude}
+              pins={draft.transportPins}
+              suggestions={transitSuggestions}
+              setSuggestions={setTransitSuggestions}
+              selected={selectedTransitIds}
+              setSelected={setSelectedTransitIds}
+              onHoverSuggestion={setHoveredTransitId}
+              onFocusSuggestion={focusTransit}
+              onAdd={addTransportPins}
+              onRemove={removeTransportPin}
+            />
 
             <div className="field distance-field">
               <label className="field-label" htmlFor="candidate-distance">

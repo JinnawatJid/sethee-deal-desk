@@ -2,6 +2,8 @@ export type CandidateStatus = "considering" | "passed" | "unsure" | "rejected";
 
 export type JobSourceCategory = "business" | "industrial" | "university" | "government" | "other";
 
+export type TransitMode = "bts" | "mrt" | "arl" | "srt" | "rail" | "bus" | "other";
+
 /** แหล่งงานที่ปักหมุดไว้ (จาก OSM หรือเพิ่มเอง) ระยะทางคำนวณสดจากพิกัดทรัพย์ */
 export interface JobSourcePin {
   id: string;
@@ -11,6 +13,18 @@ export interface JobSourcePin {
   longitude: number;
   source: "osm" | "manual";
   osmId?: string;
+}
+
+/** สถานีเดินทางที่ยืนยันแล้ว (จาก OSM) */
+export interface TransportPin {
+  id: string;
+  name: string;
+  mode: TransitMode;
+  latitude: number;
+  longitude: number;
+  source: "osm";
+  osmId?: string;
+  network?: string;
 }
 
 export interface StatusOption {
@@ -45,8 +59,19 @@ export const TRANSPORT_OPTIONS: ReadonlyArray<Option> = [
   { id: "bts", label: "BTS" },
   { id: "mrt", label: "MRT" },
   { id: "arl", label: "Airport Rail Link" },
+  { id: "srt", label: "SRT Red Line" },
   { id: "other", label: "อื่น ๆ" },
 ];
+
+export const TRANSIT_MODE_LABELS: Record<TransitMode, string> = {
+  bts: "BTS",
+  mrt: "MRT",
+  arl: "Airport Rail Link",
+  srt: "SRT Red Line",
+  rail: "รถไฟ",
+  bus: "สถานีรถโดยสาร",
+  other: "สถานีเดินทาง",
+};
 
 /**
  * ทรัพย์หนึ่งรายการใน "รายการที่กำลังพิจารณา".
@@ -71,6 +96,8 @@ export interface Candidate {
   jobSourcePins: JobSourcePin[];
   transport: string[];
   transportOther: string;
+  /** สถานีเดินทางที่ยืนยันแล้ว (ไม่บังคับ) */
+  transportPins: TransportPin[];
   /** ระยะทางโดยประมาณจากทรัพย์ถึงแหล่งงาน (กิโลเมตร) */
   distanceKm: number | null;
   /** หลักฐาน / สิ่งที่เห็น / คำถามที่ยังต้องไปหาคำตอบ */
@@ -118,6 +145,7 @@ export function createCandidateDraft(): Candidate {
     jobSourcePins: [],
     transport: [],
     transportOther: "",
+    transportPins: [],
     distanceKm: null,
     evidence: "",
     createdAt: now,
@@ -165,6 +193,16 @@ const JOB_SOURCE_CATEGORIES: ReadonlyArray<JobSourceCategory> = ["business", "in
 
 export function isJobSourceCategory(value: unknown): value is JobSourceCategory {
   return typeof value === "string" && (JOB_SOURCE_CATEGORIES as readonly string[]).includes(value);
+}
+
+const TRANSIT_MODES: ReadonlyArray<TransitMode> = ["bts", "mrt", "arl", "srt", "rail", "bus", "other"];
+
+export function isTransitMode(value: unknown): value is TransitMode {
+  return typeof value === "string" && (TRANSIT_MODES as readonly string[]).includes(value);
+}
+
+export function transitModeLabel(mode: TransitMode): string {
+  return TRANSIT_MODE_LABELS[mode] ?? TRANSIT_MODE_LABELS.other;
 }
 
 /** ระยะทางเส้นตรงระหว่างสองพิกัด (กิโลเมตร) คำนวณด้วย haversine */
@@ -262,6 +300,36 @@ function normalizeJobSourcePins(value: unknown): JobSourcePin[] {
   return pins;
 }
 
+function normalizeTransportPins(value: unknown): TransportPin[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const pins: TransportPin[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) continue;
+    const name = asString(raw.name).trim();
+    if (!name) continue;
+    const latitude = asLatitude(raw.latitude);
+    const longitude = asLongitude(raw.longitude);
+    if (latitude === null || longitude === null) continue;
+    const id = asString(raw.id).trim() || uid();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const osmId = asString(raw.osmId).trim();
+    const network = asString(raw.network).trim();
+    pins.push({
+      id,
+      name,
+      mode: isTransitMode(raw.mode) ? raw.mode : "other",
+      latitude,
+      longitude,
+      source: "osm",
+      ...(osmId ? { osmId } : {}),
+      ...(network ? { network } : {}),
+    });
+  }
+  return pins;
+}
+
 /** ตรวจและทำความสะอาดข้อมูลที่อ่านจาก localStorage หรือไฟล์สำรอง */
 export function normalizeCandidate(raw: unknown): Candidate | null {
   if (!isRecord(raw)) return null;
@@ -283,6 +351,7 @@ export function normalizeCandidate(raw: unknown): Candidate | null {
     jobSourcePins: normalizeJobSourcePins(raw.jobSourcePins),
     transport: pickOptionIds(raw.transport, TRANSPORT_OPTIONS),
     transportOther: asString(raw.transportOther).trim(),
+    transportPins: normalizeTransportPins(raw.transportPins),
     distanceKm: asNonNegativeNumber(raw.distanceKm),
     evidence: asString(raw.evidence),
     createdAt: asIsoDate(raw.createdAt) ?? now,

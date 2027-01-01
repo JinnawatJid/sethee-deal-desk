@@ -19,6 +19,9 @@
   --gold-2: #c79a2e;
   --gold-soft: #f7edd3;
 
+  --transit: #2b5e7e;
+  --transit-soft: #e5eff4;
+
   --danger: #a93e2c;
   --danger-soft: #f7e4df;
   --warn: #96620f;
@@ -2309,4 +2312,266 @@ a {
 .suggest-popup-action:hover {
   background: var(--brand);
   color: #fff;
+}
+
+/* =========================================================
+   Nearby transit stations (separate from job sources)
+   ========================================================= */
+.transit-finder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.transit-finder-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.transit-finder-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.transit-finder-head h3 svg {
+  color: var(--transit);
+}
+
+.transit-finder-head p {
+  margin-top: 2px;
+  max-width: 620px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.transit-finder-hint {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.transit-finder-message {
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.transit-finder-message.is-error {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.transit-finder-message.is-ok {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.transit-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.transit-suggestions-tools {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.transit-suggestions-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+
+.transit-suggestions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transit-suggestion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.transit-suggestion:hover {
+  background: var(--bg-soft);
+}
+
+.transit-suggestion input {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  accent-color: var(--brand);
+}
+
+.transit-suggestion.is-added {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.transit-suggestion-name {
+  font-weight: 600;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.transit-suggestion-network {
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.transit-suggestion-distance {
+  margin-left: auto;
+  font-size: 9.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.transit-mode-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--transit-soft);
+  color: var(--transit);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.transit-suggestions-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.transit-confirmed {
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.transit-confirmed h4 {
+  margin-bottom: 4px;
+  font-size: 11.5px;
+}
+
+.transit-confirmed ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transit-confirmed li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+
+.transit-confirmed-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Transit station map marker (square + train icon, distinct from job-source dots) */
+.transit-icon-wrapper {
+  border: 0;
+  background: transparent;
+}
+
+.transit-pin {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--transit);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--transit);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.transit-pin svg {
+  display: block;
+}
+
+.transit-pin--suggestion {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.transit-pin--selected {
+  background: var(--transit-soft);
+  box-shadow: 0 0 0 3px rgba(43, 94, 126, 0.2);
+}
+
+.transit-pin--confirmed {
+  border-color: #ffffff;
+  background: var(--transit);
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.transit-icon-wrapper.is-hovered .transit-pin,
+.transit-icon-wrapper:hover .transit-pin {
+  transform: scale(1.13);
+}
+
+.transit-swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  border: 2px solid var(--transit);
+  border-radius: 4px;
+  background: var(--transit-soft);
+}
+
+.map-legend--transit {
+  margin-top: -4px;
 }

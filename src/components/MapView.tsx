@@ -8,6 +8,7 @@ import {
   getStatusOption,
   hasCoordinates,
   STATUS_OPTIONS,
+  transitModeLabel,
   type Candidate,
 } from "../lib/model";
 import {
@@ -17,6 +18,7 @@ import {
   JOB_SOURCE_COLORS,
   propertyPinIcon,
   STATUS_COLORS,
+  transitPinIcon,
 } from "../lib/map";
 
 /**
@@ -176,6 +178,19 @@ export function MapView({
         marker.bindPopup(label, { closeButton: false });
         marker.addTo(group);
       }
+      for (const station of selected.transportPins) {
+        const marker = L.marker([station.latitude, station.longitude], {
+          icon: transitPinIcon("confirmed"),
+          title: station.name,
+          keyboard: true,
+        });
+        const label = document.createElement("span");
+        label.textContent = `${station.name} · ${transitModeLabel(station.mode)} · ${formatKm(
+          distanceKmBetween(selected.latitude as number, selected.longitude as number, station.latitude, station.longitude),
+        )}`;
+        marker.bindPopup(label, { closeButton: false });
+        marker.addTo(group);
+      }
     }
   }, [candidates, selectedId]);
 
@@ -194,6 +209,9 @@ export function MapView({
       { padding: [36, 36], maxZoom: 14 },
     );
   };
+
+  const selectedForLegend = candidates.find((candidate) => candidate.id === selectedId);
+  const hasTransportLegend = Boolean(selectedForLegend?.transportPins.length);
 
   return (
     <section className="map-card" aria-label="แผนที่ทรัพย์ที่กำลังพิจารณา">
@@ -240,6 +258,11 @@ export function MapView({
         <span className="legend-item">
           <span className="ring-swatch ring-swatch--2" /> 2 กม.
         </span>
+        {hasTransportLegend && (
+          <span className="legend-item">
+            <span className="transit-swatch" /> สถานีเดินทาง
+          </span>
+        )}
         <span className="legend-hint">คลิกหมุดเพื่อดูวงกลมและแหล่งงานของทรัพย์</span>
       </div>
     </section>

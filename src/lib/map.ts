@@ -21,6 +21,21 @@ export const JOB_SOURCE_COLORS: Record<JobSourceCategory, string> = {
   other: "#6c7b72",
 };
 
+const TRAIN_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M9 14h.01M15 14h.01M8 21l2-3M16 21l-2-3"/></svg>`;
+
+export type TransitPinState = "suggestion" | "selected" | "confirmed";
+
+/** หมุดสถานีเดินทาง (สี่เหลี่ยมมน + ไอคอนรถไฟ) แยกจากจุดแหล่งงานที่เป็นวงกลม */
+export function transitPinIcon(state: TransitPinState, hovered = false): L.DivIcon {
+  return L.divIcon({
+    className: `transit-icon-wrapper ${hovered ? "is-hovered" : ""}`,
+    html: `<span class="transit-pin transit-pin--${state}">${TRAIN_ICON_SVG}</span>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    popupAnchor: [0, -12],
+  });
+}
+
 const PIN_SVG = (color: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 38" width="30" height="40" aria-hidden="true">
     <path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14c0 9.7 12.5 22.5 12.5 22.5S26.5 23.7 26.5 14C26.5 7.1 20.9 1.5 14 1.5Z"
