@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { JobSourceFinder } from "../components/JobSourceFinder";
 import { LocationPicker } from "../components/LocationPicker";
-import { TransitFinder } from "../components/TransitFinder";
 import type { SuggestedJobSource } from "../lib/overpass";
 import type { TransitSuggestion } from "../lib/transit";
 import {
@@ -237,20 +236,15 @@ export function EditPage({
               onFocusSuggestion={focusSuggestion}
               onAdd={addJobSourcePins}
               onRemove={removeJobSourcePin}
-            />
-
-            <TransitFinder
-              latitude={draft.latitude}
-              longitude={draft.longitude}
-              pins={draft.transportPins}
-              suggestions={transitSuggestions}
-              setSuggestions={setTransitSuggestions}
-              selected={selectedTransitIds}
-              setSelected={setSelectedTransitIds}
-              onHoverSuggestion={setHoveredTransitId}
-              onFocusSuggestion={focusTransit}
-              onAdd={addTransportPins}
-              onRemove={removeTransportPin}
+              transportPins={draft.transportPins}
+              transitSuggestions={transitSuggestions}
+              setTransitSuggestions={setTransitSuggestions}
+              selectedTransitIds={selectedTransitIds}
+              setSelectedTransitIds={setSelectedTransitIds}
+              onHoverTransitSuggestion={setHoveredTransitId}
+              onFocusTransitSuggestion={focusTransit}
+              onAddTransportPins={addTransportPins}
+              onRemoveTransportPin={removeTransportPin}
             />
 
             <div className="quick-reject">
