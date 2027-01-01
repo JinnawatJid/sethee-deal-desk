@@ -10,7 +10,6 @@ export const supabase = createClient(
   supabaseConfigured ? publishableKey : "missing-publishable-key",
   {
     auth: {
-      flowType: "pkce",
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
