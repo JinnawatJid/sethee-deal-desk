@@ -743,7 +743,7 @@ a {
 
 /* Form */
 .edit-form {
-  max-width: 900px;
+  max-width: none;
 }
 
 .form-card {
@@ -2448,134 +2448,114 @@ a {
 }
 
 /* =========================================================
-   Edit form layout: sticky step rail and mobile save bar
+   Edit form layout: two-column single page and sticky Save
    ========================================================= */
 .edit-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   gap: 20px;
   align-items: start;
 }
 
-.form-card {
-  scroll-margin-top: 88px;
+.edit-column {
+  min-width: 0;
 }
 
-.edit-rail {
-  position: sticky;
-  top: 86px;
-  align-self: start;
-}
-
-.edit-rail-card {
+.edit-column--details {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 12px;
+  gap: 18px;
+}
+
+.edit-column--details .form-card {
+  width: 100%;
+}
+
+.property-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rule-part + .rule-part {
+  border-top: 1px solid var(--line);
+}
+
+.manual-checks {
+  padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border-radius: 12px;
+  background: var(--surface-2);
 }
 
-.edit-rail-title {
-  color: var(--muted);
-  font-size: 10px;
+.manual-checks > summary {
+  cursor: pointer;
+  font-size: 11.5px;
   font-weight: 600;
+  color: var(--ink-2);
 }
 
-.edit-rail-nav {
+.manual-checks-body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 14px;
+  margin-top: 10px;
 }
 
-.edit-rail-link {
+.edit-save-bar {
+  position: fixed;
+  right: max(24px, calc((100vw - 1120px) / 2 + 24px));
+  bottom: 20px;
+  z-index: 30;
   display: flex;
   align-items: center;
-  gap: 7px;
-  width: 100%;
-  padding: 6px 7px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 10.5px;
-  line-height: 1.5;
-  text-align: left;
-  cursor: pointer;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(250, 248, 242, 0.96);
+  box-shadow: 0 10px 30px rgba(20, 33, 27, 0.18);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 160ms;
 }
 
-.edit-rail-link:hover {
-  background: var(--bg-soft);
+.edit-save-bar.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
 }
 
-.edit-rail-link.is-active {
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-weight: 600;
-}
-
-.edit-rail-number {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  background: var(--bg-soft);
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.edit-rail-link.is-active .edit-rail-number {
-  background: var(--brand);
-  color: #ffffff;
-}
-
-.edit-rail-save {
-  width: 100%;
-  margin-top: 2px;
-}
-
-.edit-sticky-bar {
-  display: none;
-}
-
-@media (max-width: 1024px) {
+@media (max-width: 1060px) {
   .edit-layout {
-    display: block;
-    padding-bottom: 84px;
+    grid-template-columns: 1fr;
+    padding-bottom: 92px;
   }
 
-  .edit-rail {
-    display: none;
-  }
-
-  .edit-sticky-bar {
-    position: fixed;
+  .edit-save-bar {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    justify-content: center;
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border: 0;
     border-top: 1px solid var(--line);
-    background: rgba(250, 248, 242, 0.97);
+    border-radius: 0;
     box-shadow: 0 -8px 24px rgba(20, 33, 27, 0.12);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
   }
 
-  .edit-sticky-select {
-    flex: 1;
-    min-width: 0;
-    width: auto;
+  .edit-save-bar .btn {
+    width: 100%;
   }
 
-  body:has(.edit-sticky-bar) .site-footer {
+  body:has(.edit-save-bar) .site-footer {
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
