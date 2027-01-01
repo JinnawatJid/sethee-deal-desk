@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthScreen } from "./components/AuthScreen";
 import { Icon } from "./components/Icon";
+import { AccountPage } from "./pages/AccountPage";
 import { InspectPage } from "./pages/InspectPage";
 import { EditPage } from "./pages/EditPage";
 import { ListPage } from "./pages/ListPage";
@@ -20,6 +21,7 @@ type Route =
   | { name: "new" }
   | { name: "edit"; id: string }
   | { name: "inspect"; id: string }
+  | { name: "account" }
   | { name: "rules" };
 
 function parseRoute(hash: string): Route {
@@ -28,6 +30,7 @@ function parseRoute(hash: string): Route {
   if (segment === "new") return { name: "new" };
   if (segment === "edit" && id) return { name: "edit", id: decodeURIComponent(id) };
   if (segment === "inspect" && id) return { name: "inspect", id: decodeURIComponent(id) };
+  if (segment === "account") return { name: "account" };
   if (segment === "rules") return { name: "rules" };
   return { name: "list" };
 }
@@ -254,7 +257,7 @@ export default function App() {
 
   const editing = route.name === "edit" ? state.candidates.find((item) => item.id === route.id) : undefined;
   const inspecting = route.name === "inspect" ? state.candidates.find((item) => item.id === route.id) : undefined;
-  const activeSection = route.name === "rules" ? "rules" : "list";
+  const activeSection = route.name === "rules" ? "rules" : route.name === "account" ? "account" : "list";
   const pendingLegacy = legacyCandidates.filter(
     (candidate) => !state.candidates.some((item) => item.id === candidate.id),
   );
@@ -272,6 +275,10 @@ export default function App() {
             <a className={`nav-link ${activeSection === "rules" ? "is-active" : ""}`} href="#/rules" aria-current={activeSection === "rules" ? "page" : undefined}>
               <Icon name="book" size={17} />
               กฎทอง 5 ประการ
+            </a>
+            <a className={`nav-link ${activeSection === "account" ? "is-active" : ""}`} href="#/account" aria-current={activeSection === "account" ? "page" : undefined}>
+              <Icon name="shield" size={17} />
+              ตั้งรหัสผ่าน
             </a>
             <button type="button" className="nav-link nav-link-button" onClick={() => void supabase.auth.signOut()}>
               <Icon name="lock" size={17} />
@@ -347,6 +354,7 @@ export default function App() {
           ))}
 
         {route.name === "rules" && <RulesPage />}
+        {route.name === "account" && <AccountPage email={session.user.email ?? ""} />}
       </main>
 
       <footer className="site-footer">

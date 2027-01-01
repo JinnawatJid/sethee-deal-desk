@@ -2570,16 +2570,6 @@ a {
   gap: 11px;
 }
 
-.login-lock {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-
 .login-form {
   display: flex;
   flex-direction: column;
@@ -2587,6 +2577,28 @@ a {
 }
 
 .login-submit {
+  justify-content: center;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.login-magic-button {
+  width: 100%;
   justify-content: center;
 }
 
@@ -2602,6 +2614,11 @@ a {
 .login-message--error {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.login-message--hint {
+  background: var(--bg-soft);
+  color: var(--ink-2);
 }
 
 .login-hint {
@@ -3015,6 +3032,39 @@ a {
 
 .inspection-page .link-btn {
   font-size: 10.5px;
+}
+
+.account-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.account-card {
+  width: min(100%, 640px);
+}
+
+.account-card .step {
+  font-size: 12px;
+}
+
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.account-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
 }
 
 @media (max-width: 1060px) {
