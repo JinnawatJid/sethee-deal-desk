@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Icon } from "./Icon";
 import { resolveLocationInput, searchPlaces, type PlaceResult } from "../lib/geocode";
+import type { SuggestedJobSource } from "../lib/overpass";
 import {
   distanceKmBetween,
   formatKm,
@@ -28,11 +29,21 @@ export function LocationPicker({
   latitude,
   longitude,
   jobSourcePins = [],
+  suggestions = [],
+  selectedSuggestionIds = [],
+  hoveredSuggestionId = null,
+  focusRequest = null,
+  onToggleSuggestion,
   onChange,
 }: {
   latitude: number | null;
   longitude: number | null;
   jobSourcePins?: JobSourcePin[];
+  suggestions?: SuggestedJobSource[];
+  selectedSuggestionIds?: string[];
+  hoveredSuggestionId?: string | null;
+  focusRequest?: { id: string; nonce: number } | null;
+  onToggleSuggestion?: (osmId: string) => void;
   onChange: (latitude: number | null, longitude: number | null) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -40,8 +51,11 @@ export function LocationPicker({
   const markerRef = useRef<L.Marker | null>(null);
   const ringsRef = useRef<L.LayerGroup | null>(null);
   const jobSourcesRef = useRef<L.LayerGroup | null>(null);
+  const suggestionsRef = useRef<L.LayerGroup | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const toggleSuggestionRef = useRef(onToggleSuggestion);
+  toggleSuggestionRef.current = onToggleSuggestion;
 
   const abortRef = useRef<AbortController | null>(null);
   const lastSearchAt = useRef(0);
@@ -76,6 +90,7 @@ export function LocationPicker({
 
     ringsRef.current = L.layerGroup().addTo(map);
     jobSourcesRef.current = L.layerGroup().addTo(map);
+    suggestionsRef.current = L.layerGroup().addTo(map);
 
     map.on("click", (event: L.LeafletMouseEvent) => {
       onChangeRef.current(roundCoord(event.latlng.lat), roundCoord(event.latlng.lng));
@@ -90,6 +105,7 @@ export function LocationPicker({
       markerRef.current = null;
       ringsRef.current = null;
       jobSourcesRef.current = null;
+      suggestionsRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -106,6 +122,7 @@ export function LocationPicker({
         weight: 2,
         fillColor: JOB_SOURCE_COLORS[pin.category],
         fillOpacity: 1,
+        bubblingMouseEvents: false,
       });
       const distance =
         latitude !== null && longitude !== null
@@ -119,6 +136,61 @@ export function LocationPicker({
       marker.addTo(group);
     }
   }, [jobSourcePins, latitude, longitude]);
+
+  // ข้อเสนอจาก OSM — จุดกลวง/เส้นประ = ยังไม่ยืนยัน, จุดทึมขึ้น = ติ๊กเลือกไว้
+  useEffect(() => {
+    const group = suggestionsRef.current;
+    if (!group) return;
+    group.clearLayers();
+
+    const addedOsmIds = new Set(jobSourcePins.map((pin) => pin.osmId).filter(Boolean));
+    for (const item of suggestions) {
+      if (addedOsmIds.has(item.osmId)) continue;
+
+      const isSelected = selectedSuggestionIds.includes(item.osmId);
+      const isHovered = hoveredSuggestionId === item.osmId;
+      const color = JOB_SOURCE_COLORS[item.category];
+
+      const marker = L.circleMarker([item.latitude, item.longitude], {
+        radius: isHovered ? 9 : isSelected ? 7 : 5.5,
+        color,
+        weight: isHovered ? 3 : isSelected ? 2.4 : 1.6,
+        dashArray: isSelected ? undefined : "3 4",
+        fillColor: color,
+        fillOpacity: isSelected ? 0.55 : 0.06,
+        bubblingMouseEvents: false,
+      });
+
+      const box = document.createElement("div");
+      box.className = "suggest-popup";
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+      const meta = document.createElement("span");
+      meta.className = "suggest-popup-meta";
+      meta.textContent = `${jobCategoryLabel(item.category)} · ${formatKm(item.distanceKm)} · ยังไม่ยืนยัน`;
+      const action = document.createElement("button");
+      action.type = "button";
+      action.className = "suggest-popup-action";
+      action.textContent = isSelected ? "ยกเลิกการเลือก" : "เลือกแหล่งงานนี้";
+      action.addEventListener("click", (event) => {
+        event.stopPropagation();
+        toggleSuggestionRef.current?.(item.osmId);
+      });
+
+      box.append(name, meta, action);
+      marker.bindPopup(box, { closeButton: true, maxWidth: 260, minWidth: 180 });
+      marker.addTo(group);
+    }
+  }, [suggestions, selectedSuggestionIds, hoveredSuggestionId, jobSourcePins]);
+
+  // เลือกแถวในรายการ → เลื่อนแผนที่ไปยังจุดนั้น
+  useEffect(() => {
+    if (!focusRequest) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const item = suggestions.find((suggestion) => suggestion.osmId === focusRequest.id);
+    if (item) map.panTo([item.latitude, item.longitude], { animate: true });
+  }, [focusRequest, suggestions]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -282,7 +354,7 @@ export function LocationPicker({
         </ul>
       )}
 
-      <div className="location-map-wrap">
+      <div className="location-map-wrap" id="property-location-map">
         <div ref={containerRef} className="location-map" aria-label="แผนที่สำหรับปักหมุดตำแหน่งทรัพย์" />
       </div>
 
@@ -376,9 +448,11 @@ export function LocationPicker({
           <span className="ring-swatch ring-swatch--2" /> 2 กม.
         </span>
         <span className="legend-hint">
-          {jobSourcePins.length > 0
-            ? `จุดสี = แหล่งงานที่ยืนยันแล้ว ${jobSourcePins.length} แห่ง · คลิกจุดเพื่อดูชื่อ`
-            : "วงกลมรอบตำแหน่งที่ปักหมุด"}
+          {suggestions.some((item) => !jobSourcePins.some((pin) => pin.osmId === item.osmId))
+            ? "จุดกลวง/เส้นประ = ข้อเสนอ OSM (ยังไม่ยืนยัน) · จุดทึบ = ยืนยันแล้ว"
+            : jobSourcePins.length > 0
+              ? `จุดสี = แหล่งงานที่ยืนยันแล้ว ${jobSourcePins.length} แห่ง · คลิกจุดเพื่อดูชื่อ`
+              : "วงกลมรอบตำแหน่งที่ปักหมุด"}
         </span>
       </div>
     </div>

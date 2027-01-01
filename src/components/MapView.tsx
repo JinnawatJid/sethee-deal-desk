@@ -167,6 +167,7 @@ export function MapView({
           weight: 1.5,
           fillColor: JOB_SOURCE_COLORS[job.category],
           fillOpacity: 1,
+          bubblingMouseEvents: false,
         });
         const label = document.createElement("span");
         label.textContent = `${job.name} · ${formatKm(

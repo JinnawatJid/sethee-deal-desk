@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { Icon } from "./Icon";
 import {
   distanceKmBetween,
@@ -53,19 +53,33 @@ export function JobSourceFinder({
   latitude,
   longitude,
   pins,
+  suggestions,
+  setSuggestions,
+  selected,
+  setSelected,
+  onlySelected,
+  setOnlySelected,
+  onHoverSuggestion,
+  onFocusSuggestion,
   onAdd,
   onRemove,
 }: {
   latitude: number | null;
   longitude: number | null;
   pins: JobSourcePin[];
+  suggestions: SuggestedJobSource[];
+  setSuggestions: Dispatch<SetStateAction<SuggestedJobSource[]>>;
+  selected: string[];
+  setSelected: Dispatch<SetStateAction<string[]>>;
+  onlySelected: boolean;
+  setOnlySelected: Dispatch<SetStateAction<boolean>>;
+  onHoverSuggestion: (osmId: string | null) => void;
+  onFocusSuggestion: (osmId: string) => void;
   onAdd: (pins: JobSourcePin[]) => void;
   onRemove: (id: string) => void;
 }) {
   const hasPropertyPin = latitude !== null && longitude !== null;
 
-  const [suggestions, setSuggestions] = useState<SuggestedJobSource[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -76,10 +90,8 @@ export function JobSourceFinder({
   const [manualError, setManualError] = useState("");
   const [manualBusy, setManualBusy] = useState(false);
 
-  // เปลี่ยนตำแหน่งทรัพย์ = ผลค้นหาเดิมใช้ไม่ได้
+  // เปลี่ยนตำแหน่งทรัพย์ = ผลค้นหาเดิมใช้ไม่ได้ (suggestions/selected ถูกล้างโดย parent)
   useEffect(() => {
-    setSuggestions([]);
-    setSelected([]);
     setStatus("idle");
     setError("");
     setMessage("");
@@ -87,13 +99,18 @@ export function JobSourceFinder({
 
   const addedOsmIds = useMemo(() => new Set(pins.map((pin) => pin.osmId).filter(Boolean)), [pins]);
 
+  const visibleSuggestions = useMemo(
+    () => (onlySelected ? suggestions.filter((item) => selected.includes(item.osmId)) : suggestions),
+    [onlySelected, suggestions, selected],
+  );
+
   const groups = useMemo(
     () =>
       JOB_SOURCE_OPTIONS.map((option) => ({
         option,
-        items: suggestions.filter((item) => item.category === option.id),
+        items: visibleSuggestions.filter((item) => item.category === option.id),
       })).filter((group) => group.items.length > 0),
-    [suggestions],
+    [visibleSuggestions],
   );
 
   const available = suggestions.filter((item) => !addedOsmIds.has(item.osmId));
@@ -108,6 +125,7 @@ export function JobSourceFinder({
       const found = await suggestJobSources(latitude, longitude);
       setSuggestions(found);
       setSelected(pickDefaultSelection(found, pins));
+      setOnlySelected(false);
       setStatus("done");
     } catch {
       setStatus("error");
@@ -133,6 +151,7 @@ export function JobSourceFinder({
     }));
     onAdd(newPins);
     setSelected([]);
+    setOnlySelected(false);
     setMessage(`เพิ่มแหล่งงาน ${newPins.length} แห่งแล้ว`);
   };
 
@@ -214,8 +233,29 @@ export function JobSourceFinder({
       {suggestions.length > 0 && (
         <div className="job-suggestions">
           <div className="job-suggestions-tools">
-            <span>พบ {suggestions.length} แห่งในระยะ 2 กม. (เลือกไว้ให้ 1 แห่งที่ใกล้ที่สุดต่อประเภท)</span>
-            <div>
+            <span>
+              พบ {suggestions.length} แห่งในระยะ 2 กม. · จุดกลวงบนแผนที่ = ข้อเสนอ (ยังไม่ยืนยัน)
+            </span>
+            <div className="job-suggestions-controls">
+              <label className="job-only-selected">
+                <input
+                  type="checkbox"
+                  checked={onlySelected}
+                  onChange={(event) => setOnlySelected(event.target.checked)}
+                />
+                แสดงเฉพาะที่เลือก
+              </label>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  document
+                    .getElementById("property-location-map")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}
+              >
+                ดูบนแผนที่ ↑
+              </button>
               <button
                 type="button"
                 className="link-btn"
@@ -230,37 +270,50 @@ export function JobSourceFinder({
             </div>
           </div>
 
-          <div className="job-suggestion-groups">
-            {groups.map((group) => (
-              <div key={group.option.id} className="job-suggestion-group">
-                <h4>
-                  <span className="job-color-dot" style={{ background: JOB_SOURCE_COLORS[group.option.id as JobSourceCategory] }} />
-                  {group.option.label}
-                  <span className="job-group-count">{group.items.length}</span>
-                </h4>
-                <ul>
-                  {group.items.map((item) => {
-                    const added = isAdded(item.osmId);
-                    return (
-                      <li key={item.osmId}>
-                        <label className={`job-suggestion ${added ? "is-added" : ""}`}>
-                          <input
-                            type="checkbox"
-                            checked={added || selected.includes(item.osmId)}
-                            disabled={added}
-                            onChange={() => toggleSuggestion(item.osmId)}
-                          />
-                          <span className="job-suggestion-name">{item.name}</span>
-                          <span className="job-suggestion-distance">{formatKm(item.distanceKm)}</span>
-                          {added && <span className="job-added-badge">เพิ่มแล้ว</span>}
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
+          {onlySelected && visibleSuggestions.length === 0 ? (
+            <p className="job-finder-hint">ยังไม่ได้เลือกแหล่งงาน — ปิด “แสดงเฉพาะที่เลือก” เพื่อดูทั้งหมด</p>
+          ) : (
+            <div className="job-suggestion-groups">
+              {groups.map((group) => (
+                <div key={group.option.id} className="job-suggestion-group">
+                  <h4>
+                    <span className="job-color-dot" style={{ background: JOB_SOURCE_COLORS[group.option.id as JobSourceCategory] }} />
+                    {group.option.label}
+                    <span className="job-group-count">{group.items.length}</span>
+                  </h4>
+                  <ul>
+                    {group.items.map((item) => {
+                      const added = isAdded(item.osmId);
+                      return (
+                        <li key={item.osmId}>
+                          <label
+                            className={`job-suggestion ${added ? "is-added" : ""}`}
+                            onMouseEnter={added ? undefined : () => onHoverSuggestion(item.osmId)}
+                            onMouseLeave={added ? undefined : () => onHoverSuggestion(null)}
+                            onFocus={added ? undefined : () => onHoverSuggestion(item.osmId)}
+                            onBlur={added ? undefined : () => onHoverSuggestion(null)}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={added || selected.includes(item.osmId)}
+                              disabled={added}
+                              onChange={() => {
+                                toggleSuggestion(item.osmId);
+                                onFocusSuggestion(item.osmId);
+                              }}
+                            />
+                            <span className="job-suggestion-name">{item.name}</span>
+                            <span className="job-suggestion-distance">{formatKm(item.distanceKm)}</span>
+                            {added && <span className="job-added-badge">เพิ่มแล้ว</span>}
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="job-suggestions-actions">
             <button type="button" className="btn btn--primary btn--sm" onClick={addSelected} disabled={available.filter((item) => selected.includes(item.osmId)).length === 0}>

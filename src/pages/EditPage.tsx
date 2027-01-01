@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { JobSourceFinder } from "../components/JobSourceFinder";
 import { LocationPicker } from "../components/LocationPicker";
+import type { SuggestedJobSource } from "../lib/overpass";
 import {
   createCandidateDraft,
   isHttpUrl,
@@ -44,6 +45,21 @@ export function EditPage({
   const [draft, setDraft] = useState<Candidate>(() => existing ?? createCandidateDraft());
   const [error, setError] = useState("");
   const isEdit = Boolean(existing);
+
+  // ผลค้นหาแหล่งงานเป็น حالتชั่วคราว (ไม่ถูกบันทึกจนกว่าจะกดเพิ่ม) — แชร์ระหว่างรายการกับแผนที่
+  const [suggestions, setSuggestions] = useState<SuggestedJobSource[]>([]);
+  const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<string[]>([]);
+  const [onlySelectedSuggestions, setOnlySelectedSuggestions] = useState(false);
+  const [hoveredSuggestionId, setHoveredSuggestionId] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ id: string; nonce: number } | null>(null);
+
+  useEffect(() => {
+    setSuggestions([]);
+    setSelectedSuggestionIds([]);
+    setOnlySelectedSuggestions(false);
+    setHoveredSuggestionId(null);
+    setFocusRequest(null);
+  }, [draft.latitude, draft.longitude]);
 
   const set = <K extends keyof Candidate>(key: K, value: Candidate[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -98,6 +114,20 @@ export function EditPage({
     setDraft((current) => ({ ...current, jobSourcePins: current.jobSourcePins.filter((pin) => pin.id !== id) }));
   };
 
+  const toggleSuggestionSelection = (osmId: string) => {
+    setSelectedSuggestionIds((current) =>
+      current.includes(osmId) ? current.filter((id) => id !== osmId) : [...current, osmId],
+    );
+  };
+
+  const focusSuggestion = (osmId: string) => {
+    setFocusRequest({ id: osmId, nonce: Date.now() });
+  };
+
+  const visibleSuggestions = onlySelectedSuggestions
+    ? suggestions.filter((item) => selectedSuggestionIds.includes(item.osmId))
+    : suggestions;
+
   return (
     <div className="stack">
       <div className="page-heading">
@@ -123,6 +153,11 @@ export function EditPage({
               latitude={draft.latitude}
               longitude={draft.longitude}
               jobSourcePins={draft.jobSourcePins}
+              suggestions={visibleSuggestions}
+              selectedSuggestionIds={selectedSuggestionIds}
+              hoveredSuggestionId={hoveredSuggestionId}
+              focusRequest={focusRequest}
+              onToggleSuggestion={toggleSuggestionSelection}
               onChange={(latitude, longitude) => setDraft((current) => ({ ...current, latitude, longitude }))}
             />
 
@@ -130,6 +165,14 @@ export function EditPage({
               latitude={draft.latitude}
               longitude={draft.longitude}
               pins={draft.jobSourcePins}
+              suggestions={suggestions}
+              setSuggestions={setSuggestions}
+              selected={selectedSuggestionIds}
+              setSelected={setSelectedSuggestionIds}
+              onlySelected={onlySelectedSuggestions}
+              setOnlySelected={setOnlySelectedSuggestions}
+              onHoverSuggestion={setHoveredSuggestionId}
+              onFocusSuggestion={focusSuggestion}
               onAdd={addJobSourcePins}
               onRemove={removeJobSourcePin}
             />
