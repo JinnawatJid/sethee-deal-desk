@@ -4,9 +4,16 @@ import "leaflet/dist/leaflet.css";
 import { Icon } from "./Icon";
 import { parseCoordinateInput, searchPlaces, type PlaceResult } from "../lib/geocode";
 import {
+  distanceKmBetween,
+  formatKm,
+  jobCategoryLabel,
+  type JobSourcePin,
+} from "../lib/model";
+import {
   addRadiusRings,
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
+  JOB_SOURCE_COLORS,
   pickerPinIcon,
   roundCoord,
 } from "../lib/map";
@@ -20,16 +27,19 @@ import {
 export function LocationPicker({
   latitude,
   longitude,
+  jobSourcePins = [],
   onChange,
 }: {
   latitude: number | null;
   longitude: number | null;
+  jobSourcePins?: JobSourcePin[];
   onChange: (latitude: number | null, longitude: number | null) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
   const ringsRef = useRef<L.LayerGroup | null>(null);
+  const jobSourcesRef = useRef<L.LayerGroup | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -64,6 +74,7 @@ export function LocationPicker({
     }).addTo(map);
 
     ringsRef.current = L.layerGroup().addTo(map);
+    jobSourcesRef.current = L.layerGroup().addTo(map);
 
     map.on("click", (event: L.LeafletMouseEvent) => {
       onChangeRef.current(roundCoord(event.latlng.lat), roundCoord(event.latlng.lng));
@@ -77,9 +88,36 @@ export function LocationPicker({
       mapRef.current = null;
       markerRef.current = null;
       ringsRef.current = null;
+      jobSourcesRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // จุดแหล่งงานที่ยืนยันแล้ว (สีตามประเภท) — คลิกเพื่อดูชื่อและระยะทาง
+  useEffect(() => {
+    const group = jobSourcesRef.current;
+    if (!group) return;
+    group.clearLayers();
+    for (const pin of jobSourcePins) {
+      const marker = L.circleMarker([pin.latitude, pin.longitude], {
+        radius: 7,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: JOB_SOURCE_COLORS[pin.category],
+        fillOpacity: 1,
+      });
+      const distance =
+        latitude !== null && longitude !== null
+          ? distanceKmBetween(latitude, longitude, pin.latitude, pin.longitude)
+          : null;
+      const label = document.createElement("span");
+      label.textContent = `${pin.name} · ${jobCategoryLabel(pin.category)}${
+        distance !== null ? ` · ${formatKm(distance)}` : ""
+      }`;
+      marker.bindPopup(label, { closeButton: false });
+      marker.addTo(group);
+    }
+  }, [jobSourcePins, latitude, longitude]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -322,7 +360,11 @@ export function LocationPicker({
         <span className="legend-item">
           <span className="ring-swatch ring-swatch--2" /> 2 กม.
         </span>
-        <span className="legend-hint">วงกลมรอบตำแหน่งที่ปักหมุด</span>
+        <span className="legend-hint">
+          {jobSourcePins.length > 0
+            ? `จุดสี = แหล่งงานที่ยืนยันแล้ว ${jobSourcePins.length} แห่ง · คลิกจุดเพื่อดูชื่อ`
+            : "วงกลมรอบตำแหน่งที่ปักหมุด"}
+        </span>
       </div>
     </div>
   );

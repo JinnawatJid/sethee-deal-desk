@@ -1,5 +1,18 @@
 export type CandidateStatus = "considering" | "passed" | "unsure" | "rejected";
 
+export type JobSourceCategory = "business" | "industrial" | "university" | "government" | "other";
+
+/** แหล่งงานที่ปักหมุดไว้ (จาก OSM หรือเพิ่มเอง) — ระยะทางคำนวณสดจากพิกัดทรัพย์ */
+export interface JobSourcePin {
+  id: string;
+  name: string;
+  category: JobSourceCategory;
+  latitude: number;
+  longitude: number;
+  source: "osm" | "manual";
+  osmId?: string;
+}
+
 export interface StatusOption {
   value: CandidateStatus;
   label: string;
@@ -54,6 +67,8 @@ export interface Candidate {
   status: CandidateStatus;
   jobSources: string[];
   jobOther: string;
+  /** หมุดแหล่งงานที่ยืนยันแล้ว (ไม่บังคับ) */
+  jobSourcePins: JobSourcePin[];
   transport: string[];
   transportOther: string;
   /** ระยะทางโดยประมาณจากทรัพย์ถึงแหล่งงาน (กิโลเมตร) */
@@ -100,6 +115,7 @@ export function createCandidateDraft(): Candidate {
     status: "considering",
     jobSources: [],
     jobOther: "",
+    jobSourcePins: [],
     transport: [],
     transportOther: "",
     distanceKm: null,
@@ -143,6 +159,28 @@ export function formatBaht(value: number): string {
 
 export function formatKm(value: number): string {
   return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value)} กม.`;
+}
+
+const JOB_SOURCE_CATEGORIES: ReadonlyArray<JobSourceCategory> = ["business", "industrial", "university", "government", "other"];
+
+export function isJobSourceCategory(value: unknown): value is JobSourceCategory {
+  return typeof value === "string" && (JOB_SOURCE_CATEGORIES as readonly string[]).includes(value);
+}
+
+/** ระยะทางเส้นตรงระหว่างสองพิกัด (กิโลเมตร) — haversine */
+export function distanceKmBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (degrees: number) => (degrees * Math.PI) / 180;
+  const earthRadiusKm = 6371.0088;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** ชื่อหมวดสำหรับแสดงผล เช่น "ย่านธุรกิจ / สำนักงาน" */
+export function jobCategoryLabel(category: JobSourceCategory): string {
+  return JOB_SOURCE_OPTIONS.find((option) => option.id === category)?.label ?? "อื่น ๆ";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -196,6 +234,34 @@ function pickOptionIds(value: unknown, options: ReadonlyArray<Option>): string[]
   return Array.from(new Set(value.filter((item): item is string => typeof item === "string" && allowed.has(item))));
 }
 
+function normalizeJobSourcePins(value: unknown): JobSourcePin[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const pins: JobSourcePin[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) continue;
+    const name = asString(raw.name).trim();
+    if (!name) continue;
+    const latitude = asLatitude(raw.latitude);
+    const longitude = asLongitude(raw.longitude);
+    if (latitude === null || longitude === null) continue;
+    const id = asString(raw.id).trim() || uid();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const osmId = asString(raw.osmId).trim();
+    pins.push({
+      id,
+      name,
+      category: isJobSourceCategory(raw.category) ? raw.category : "other",
+      latitude,
+      longitude,
+      source: raw.source === "osm" ? "osm" : "manual",
+      ...(osmId ? { osmId } : {}),
+    });
+  }
+  return pins;
+}
+
 /** ตรวจและทำความสะอาดข้อมูลที่อ่านจาก localStorage หรือไฟล์สำรอง */
 export function normalizeCandidate(raw: unknown): Candidate | null {
   if (!isRecord(raw)) return null;
@@ -214,6 +280,7 @@ export function normalizeCandidate(raw: unknown): Candidate | null {
     status: asStatus(raw.status),
     jobSources: pickOptionIds(raw.jobSources, JOB_SOURCE_OPTIONS),
     jobOther: asString(raw.jobOther).trim(),
+    jobSourcePins: normalizeJobSourcePins(raw.jobSourcePins),
     transport: pickOptionIds(raw.transport, TRANSPORT_OPTIONS),
     transportOther: asString(raw.transportOther).trim(),
     distanceKm: asNonNegativeNumber(raw.distanceKm),

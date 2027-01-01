@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Icon, type IconName } from "../components/Icon";
+import { JobSourceFinder } from "../components/JobSourceFinder";
 import { LocationPicker } from "../components/LocationPicker";
 import {
   createCandidateDraft,
@@ -9,6 +10,7 @@ import {
   TRANSPORT_OPTIONS,
   type Candidate,
   type CandidateStatus,
+  type JobSourcePin,
 } from "../lib/model";
 import { RULE_ONE } from "../lib/rules";
 
@@ -77,6 +79,25 @@ export function EditPage({
     });
   };
 
+  const addJobSourcePins = (pins: JobSourcePin[]) => {
+    setDraft((current) => {
+      const existingOsmIds = new Set(current.jobSourcePins.map((pin) => pin.osmId).filter(Boolean));
+      const fresh = pins.filter((pin) => !pin.osmId || !existingOsmIds.has(pin.osmId));
+      if (fresh.length === 0) return current;
+      const categories = new Set(current.jobSources);
+      for (const pin of fresh) categories.add(pin.category);
+      return {
+        ...current,
+        jobSourcePins: [...current.jobSourcePins, ...fresh],
+        jobSources: Array.from(categories),
+      };
+    });
+  };
+
+  const removeJobSourcePin = (id: string) => {
+    setDraft((current) => ({ ...current, jobSourcePins: current.jobSourcePins.filter((pin) => pin.id !== id) }));
+  };
+
   return (
     <div className="stack">
       <div className="page-heading">
@@ -101,7 +122,16 @@ export function EditPage({
             <LocationPicker
               latitude={draft.latitude}
               longitude={draft.longitude}
+              jobSourcePins={draft.jobSourcePins}
               onChange={(latitude, longitude) => setDraft((current) => ({ ...current, latitude, longitude }))}
+            />
+
+            <JobSourceFinder
+              latitude={draft.latitude}
+              longitude={draft.longitude}
+              pins={draft.jobSourcePins}
+              onAdd={addJobSourcePins}
+              onRemove={removeJobSourcePin}
             />
 
             <div className="quick-reject">
@@ -138,7 +168,9 @@ export function EditPage({
 
             <fieldset className="fieldset">
               <legend className="field-label">มีแหล่งงานในระยะ 1–2 กม. หรือไม่?</legend>
-              <p className="fieldset-hint">เลือกได้หลายข้อ ตามที่คุณเห็นจากแผนที่หรือไปดูจริง</p>
+              <p className="fieldset-hint">
+                เลือกได้หลายข้อ — ระบบจะติ๊กประเภทให้เมื่อคุณยืนยันหมุดแหล่งงานในข้อ 01 (แก้ไขเองได้)
+              </p>
               <div className="check-grid">
                 {JOB_SOURCE_OPTIONS.map((option) => {
                   const checked = draft.jobSources.includes(option.id);

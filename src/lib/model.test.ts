@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createCandidateDraft,
   describeSelections,
+  distanceKmBetween,
   isHttpUrl,
   JOB_SOURCE_OPTIONS,
   normalizeCandidate,
@@ -21,7 +22,32 @@ describe("candidate model", () => {
     expect(draft.rent).toBeNull();
     expect(draft.latitude).toBeNull();
     expect(draft.longitude).toBeNull();
+    expect(draft.jobSourcePins).toEqual([]);
     expect(draft.id).toBeTruthy();
+  });
+
+  it("keeps valid job-source pins, dedupes ids and rejects invalid coordinates", () => {
+    const normalized = normalizeCandidate({
+      name: "มีแหล่งงาน",
+      latitude: 13.75,
+      longitude: 100.5,
+      jobSourcePins: [
+        { name: "มหาวิทยาลัย", category: "university", latitude: 13.74, longitude: 100.51, source: "osm", osmId: "node/1" },
+        { name: "ซ้ำ", category: "business", latitude: 13.74, longitude: 100.51, id: "dup" },
+        { name: "ซ้ำอีก", category: "business", latitude: 13.74, longitude: 100.51, id: "dup" },
+        { name: "พิกัดเสีย", category: "business", latitude: 200, longitude: 100.51 },
+        { name: "", category: "business", latitude: 13.74, longitude: 100.51 },
+      ],
+    });
+    expect(normalized?.jobSourcePins).toHaveLength(2);
+    expect(normalized?.jobSourcePins[0]).toMatchObject({ name: "มหาวิทยาลัย", category: "university", source: "osm", osmId: "node/1" });
+    expect(normalized?.jobSourcePins[1].category).toBe("business");
+    expect(normalized?.jobSourcePins[1].source).toBe("manual");
+  });
+
+  it("computes haversine distance in kilometres", () => {
+    expect(distanceKmBetween(0, 0, 0, 1)).toBeCloseTo(111.195, 2);
+    expect(distanceKmBetween(13.7563, 100.5018, 13.7563, 100.5018)).toBe(0);
   });
 
   it("keeps valid coordinates and rejects out-of-range ones", () => {

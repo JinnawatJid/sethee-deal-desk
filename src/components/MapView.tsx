@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Icon } from "./Icon";
 import {
+  distanceKmBetween,
   formatKm,
   getStatusOption,
   hasCoordinates,
@@ -13,6 +14,7 @@ import {
   addRadiusRings,
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
+  JOB_SOURCE_COLORS,
   propertyPinIcon,
   STATUS_COLORS,
 } from "../lib/map";
@@ -158,6 +160,21 @@ export function MapView({
     const selected = candidates.find((candidate) => candidate.id === selectedId);
     if (selected && hasCoordinates(selected)) {
       addRadiusRings(group, selected.latitude as number, selected.longitude as number);
+      for (const job of selected.jobSourcePins) {
+        const marker = L.circleMarker([job.latitude, job.longitude], {
+          radius: 6,
+          color: "#ffffff",
+          weight: 1.5,
+          fillColor: JOB_SOURCE_COLORS[job.category],
+          fillOpacity: 1,
+        });
+        const label = document.createElement("span");
+        label.textContent = `${job.name} · ${formatKm(
+          distanceKmBetween(selected.latitude as number, selected.longitude as number, job.latitude, job.longitude),
+        )}`;
+        marker.bindPopup(label, { closeButton: false });
+        marker.addTo(group);
+      }
     }
   }, [candidates, selectedId]);
 
@@ -222,7 +239,7 @@ export function MapView({
         <span className="legend-item">
           <span className="ring-swatch ring-swatch--2" /> 2 กม.
         </span>
-        <span className="legend-hint">คลิกหมุดเพื่อแสดงวงกลมรอบทรัพย์</span>
+        <span className="legend-hint">คลิกหมุดเพื่อแสดงวงกลม + แหล่งงานของทรัพย์</span>
       </div>
     </section>
   );

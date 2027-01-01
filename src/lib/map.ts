@@ -1,5 +1,5 @@
 import L from "leaflet";
-import type { CandidateStatus } from "./model";
+import type { CandidateStatus, JobSourceCategory } from "./model";
 
 /** กรุงเทพฯ — จุดเริ่มต้นเมื่อทรัพย์ยังไม่มีหมุด */
 export const DEFAULT_CENTER: L.LatLngTuple = [13.7563, 100.5018];
@@ -10,6 +10,15 @@ export const STATUS_COLORS: Record<CandidateStatus, string> = {
   passed: "#0f8a5f",
   unsure: "#c79a2e",
   rejected: "#a93e2c",
+};
+
+/** สีของจุดแหล่งงานตามหมวด */
+export const JOB_SOURCE_COLORS: Record<JobSourceCategory, string> = {
+  business: "#0c6b4c",
+  industrial: "#7a5c3e",
+  university: "#2f6e9e",
+  government: "#8f6a15",
+  other: "#6c7b72",
 };
 
 const PIN_SVG = (color: string) =>
