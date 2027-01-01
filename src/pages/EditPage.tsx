@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Icon, type IconName } from "../components/Icon";
+import { Icon } from "../components/Icon";
 import { JobSourceFinder } from "../components/JobSourceFinder";
 import { LocationPicker } from "../components/LocationPicker";
 import { ThousandsInput } from "../components/ThousandsInput";
@@ -8,33 +8,12 @@ import type { TransitSuggestion } from "../lib/transit";
 import {
   createCandidateDraft,
   isHttpUrl,
-  JOB_SOURCE_OPTIONS,
   STATUS_OPTIONS,
-  TRANSPORT_OPTIONS,
   type Candidate,
   type CandidateStatus,
   type JobSourcePin,
   type TransportPin,
 } from "../lib/model";
-import { RULE_ONE } from "../lib/rules";
-
-const JOB_ICONS: Record<string, IconName> = {
-  business: "building",
-  industrial: "factory",
-  university: "graduation",
-  government: "landmark",
-  other: "plus",
-};
-
-function toggleSelection(ids: string[], id: string): string[] {
-  return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
-}
-
-function parseNullableNumber(value: string): number | null {
-  if (value.trim() === "") return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.max(0, parsed) : null;
-}
 
 export function EditPage({
   existing,
@@ -99,8 +78,6 @@ export function EditPage({
     }, 0);
   };
 
-  const distanceInRange = draft.distanceKm !== null && draft.distanceKm >= 1 && draft.distanceKm <= 2;
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!draft.name.trim()) {
@@ -113,20 +90,6 @@ export function EditPage({
     }
     setError("");
     onSave({ ...draft, name: draft.name.trim(), area: draft.area.trim(), listingUrl: draft.listingUrl.trim() });
-  };
-
-  const handleQuickReject = () => {
-    const fallbackName =
-      draft.latitude !== null && draft.longitude !== null
-        ? `ทรัพย์ที่ (${draft.latitude.toFixed(3)}, ${draft.longitude.toFixed(3)})`
-        : "ทรัพย์ไม่มีชื่อ";
-    onSave({
-      ...draft,
-      name: draft.name.trim() || fallbackName,
-      area: draft.area.trim(),
-      listingUrl: draft.listingUrl.trim(),
-      status: "rejected",
-    });
   };
 
   const addJobSourcePins = (pins: JobSourcePin[]) => {
@@ -271,149 +234,9 @@ export function EditPage({
               onRemoveTransportPin={removeTransportPin}
             />
 
-            <div className="quick-reject">
-              <div>
-                <strong>ไม่ผ่านตั้งแต่ขั้นนี้</strong>
-                <p>
-                  ถ้าไม่พบแหล่งงานในระยะ 1–2 กม. จากจุดนี้ ไม่ต้องกรอกส่วนที่เหลือ
-                  บันทึกเป็น “ตัดออก” ได้ทันที
-                </p>
-              </div>
-              <button type="button" className="btn btn--ghost btn--danger-text" onClick={handleQuickReject}>
-                <Icon name="trash" size={15} />
-                ไม่ผ่าน ตัดออกและบันทึก
-              </button>
-            </div>
           </div>
         </section>
 
-            <section className="rule-part" id="rule-check">
-              <div className="form-body">
-                <div className="rule-quote">
-                  <span className="rule-quote-label">กฎทอง ข้อ 1</span>
-                  <strong>{RULE_ONE.title}</strong>
-                  <p>{RULE_ONE.summary}</p>
-                </div>
-
-                <details className="manual-checks">
-                  <summary>แก้ไขเอง</summary>
-                  <div className="manual-checks-body">
-            <fieldset className="fieldset">
-              <legend className="field-label">มีแหล่งงานในระยะ 1–2 กม. หรือไม่?</legend>
-              <p className="fieldset-hint">
-                เลือกได้หลายข้อ ระบบจะติ๊กให้เมื่อคุณยืนยันหมุดแหล่งงานด้านบน และแก้ไขเองได้ที่นี่
-              </p>
-              <div className="check-grid">
-                {JOB_SOURCE_OPTIONS.map((option) => {
-                  const checked = draft.jobSources.includes(option.id);
-                  return (
-                    <label key={option.id} className={`check-card ${checked ? "is-checked" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => set("jobSources", toggleSelection(draft.jobSources, option.id))}
-                      />
-                      <Icon name={JOB_ICONS[option.id] ?? "building"} size={17} />
-                      <span>{option.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-              {draft.jobSources.includes("other") && (
-                <div className="field subfield">
-                  <label className="field-label" htmlFor="job-other">
-                    ระบุแหล่งงานอื่น ๆ
-                  </label>
-                  <input
-                    id="job-other"
-                    className="input"
-                    type="text"
-                    value={draft.jobOther}
-                    onChange={(event) => set("jobOther", event.target.value)}
-                    placeholder="เช่น โรงพยาบาล / สนามบิน / โรงงาน"
-                  />
-                </div>
-              )}
-            </fieldset>
-
-            <fieldset className="fieldset">
-              <legend className="field-label">การเดินทางสะดวกหรือไม่?</legend>
-              <p className="fieldset-hint">เลือกระบบขนส่งหรือเส้นทางที่ทำให้เดินทางจากทรัพย์ไปแหล่งงานได้สะดวก</p>
-              <div className="check-grid">
-                {TRANSPORT_OPTIONS.map((option) => {
-                  const checked = draft.transport.includes(option.id);
-                  return (
-                    <label key={option.id} className={`check-card ${checked ? "is-checked" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => set("transport", toggleSelection(draft.transport, option.id))}
-                      />
-                      <Icon name="train" size={17} />
-                      <span>{option.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-              {draft.transport.includes("other") && (
-                <div className="field subfield">
-                  <label className="field-label" htmlFor="transport-other">
-                    ระบุการเดินทางอื่น ๆ
-                  </label>
-                  <input
-                    id="transport-other"
-                    className="input"
-                    type="text"
-                    value={draft.transportOther}
-                    onChange={(event) => set("transportOther", event.target.value)}
-                    placeholder="เช่น รถประจำทาง / รถไฟชานเมือง / เรือ"
-                  />
-                </div>
-              )}
-            </fieldset>
-                  </div>
-                </details>
-
-            <div className="field distance-field">
-              <label className="field-label" htmlFor="candidate-distance">
-                ระยะทางโดยประมาณถึงแหล่งงาน (กิโลเมตร)
-              </label>
-              <input
-                id="candidate-distance"
-                className="input input--short"
-                type="number"
-                min={0}
-                step={0.1}
-                inputMode="decimal"
-                value={draft.distanceKm ?? ""}
-                onChange={(event) => set("distanceKm", parseNullableNumber(event.target.value))}
-                placeholder="เช่น 1.2"
-              />
-              <p className="field-hint">กฎข้อ 1 ใช้ระยะประมาณ 1–2 กิโลเมตรจากแหล่งงาน</p>
-              {draft.distanceKm !== null && (
-                <p className={`distance-note ${distanceInRange ? "is-in" : "is-out"}`}>
-                  {distanceInRange
-                    ? "อยู่ในช่วง 1–2 กม. ตามกฎข้อ 1"
-                    : "อยู่นอกช่วง 1–2 กม. ตามกฎข้อ 1 ตรวจสอบกับหนังสือหรือการเดินทางจริงอีกครั้ง"}
-                </p>
-              )}
-            </div>
-
-            <div className="field">
-              <label className="field-label" htmlFor="candidate-evidence">
-                หลักฐาน / หมายเหตุ / คำถามที่ต้องไปหาคำตอบ
-              </label>
-              <textarea
-                id="candidate-evidence"
-                className="input textarea"
-                rows={4}
-                value={draft.evidence}
-                onChange={(event) => set("evidence", event.target.value)}
-                placeholder="เช่น เดินจากสถานี 7 นาที / มีสำนักงานใกล้ ๆ / ต้องไปเช็กจำนวนพนักงานอีกครั้ง"
-              />
-            </div>
-          </div>
-            </section>
           </div>
 
           <div className="edit-column edit-column--details">
