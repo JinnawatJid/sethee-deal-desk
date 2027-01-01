@@ -94,6 +94,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [legacyCandidates, setLegacyCandidates] = useState<Candidate[]>(() => loadState().candidates);
   const [migratingId, setMigratingId] = useState<string | null>(null);
+  const userId = session?.user?.id ?? null;
 
   useEffect(() => {
     let active = true;
@@ -116,9 +117,11 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  // Re-fetch only when the signed-in account changes. Supabase can emit a fresh
+  // session object on token refresh or when returning to the tab; depending on
+  // that object used to unmount the open form and replace it with a loading screen.
   useEffect(() => {
-    if (session === undefined) return;
-    if (!session) {
+    if (!userId) {
       setState(createEmptyState());
       setCloudStatus("idle");
       return;
@@ -140,7 +143,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [session, cloudReload]);
+  }, [userId, cloudReload]);
 
   const persistCandidate = async (candidate: Candidate): Promise<Candidate> => {
     const saved = await saveCandidate(candidate);
