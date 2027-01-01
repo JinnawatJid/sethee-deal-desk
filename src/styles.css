@@ -2446,3 +2446,136 @@ a {
 .map-legend--transit {
   margin-top: -4px;
 }
+
+/* =========================================================
+   Edit form layout: sticky step rail and mobile save bar
+   ========================================================= */
+.edit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 20px;
+  align-items: start;
+}
+
+.form-card {
+  scroll-margin-top: 88px;
+}
+
+.edit-rail {
+  position: sticky;
+  top: 86px;
+  align-self: start;
+}
+
+.edit-rail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.edit-rail-title {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.edit-rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.edit-rail-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.edit-rail-link:hover {
+  background: var(--bg-soft);
+}
+
+.edit-rail-link.is-active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.edit-rail-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.edit-rail-link.is-active .edit-rail-number {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.edit-rail-save {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.edit-sticky-bar {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .edit-layout {
+    display: block;
+    padding-bottom: 84px;
+  }
+
+  .edit-rail {
+    display: none;
+  }
+
+  .edit-sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: rgba(250, 248, 242, 0.97);
+    box-shadow: 0 -8px 24px rgba(20, 33, 27, 0.12);
+  }
+
+  .edit-sticky-select {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+
+  body:has(.edit-sticky-bar) .site-footer {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

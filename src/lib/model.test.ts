@@ -3,6 +3,7 @@ import {
   createCandidateDraft,
   describeSelections,
   distanceKmBetween,
+  formatThousands,
   isHttpUrl,
   JOB_SOURCE_OPTIONS,
   normalizeCandidate,
@@ -150,6 +151,12 @@ describe("candidate model", () => {
 });
 
 describe("display helpers", () => {
+  it("formats whole baht with thousands separators", () => {
+    expect(formatThousands(350000)).toBe("350,000");
+    expect(formatThousands(3500)).toBe("3,500");
+    expect(formatThousands(0)).toBe("0");
+  });
+
   it("describes selected job sources including the free-text other option", () => {
     expect(describeSelections(["business", "other"], JOB_SOURCE_OPTIONS, "โรงพยาบาล")).toEqual([
       "ย่านธุรกิจ / สำนักงาน",

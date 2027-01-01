@@ -185,6 +185,10 @@ export function formatBaht(value: number): string {
   return `฿${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)}`;
 }
 
+export function formatThousands(value: number): string {
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
+}
+
 export function formatKm(value: number): string {
   return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value)} กม.`;
 }

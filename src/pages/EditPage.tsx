@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { JobSourceFinder } from "../components/JobSourceFinder";
 import { LocationPicker } from "../components/LocationPicker";
+import { ThousandsInput } from "../components/ThousandsInput";
 import type { SuggestedJobSource } from "../lib/overpass";
 import type { TransitSuggestion } from "../lib/transit";
 import {
@@ -25,6 +26,13 @@ const JOB_ICONS: Record<string, IconName> = {
   other: "plus",
 };
 
+const FORM_STEPS = [
+  { id: "step-01", number: "01", label: "ตำแหน่งทรัพย์" },
+  { id: "step-02", number: "02", label: "ตรวจตามกฎข้อ 1" },
+  { id: "step-03", number: "03", label: "ข้อมูลทรัพย์" },
+  { id: "step-04", number: "04", label: "สถานะ + บันทึก" },
+] as const;
+
 function toggleSelection(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
 }
@@ -47,6 +55,36 @@ export function EditPage({
   const [draft, setDraft] = useState<Candidate>(() => existing ?? createCandidateDraft());
   const [error, setError] = useState("");
   const isEdit = Boolean(existing);
+  const [activeStep, setActiveStep] = useState<string>("step-01");
+  const stepLockRef = useRef<string | null>(null);
+  const stepLockTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const updateActiveStep = () => {
+      if (stepLockRef.current) {
+        setActiveStep(stepLockRef.current);
+        return;
+      }
+      const target = window.scrollY + window.innerHeight * 0.35;
+      let current: string = FORM_STEPS[0].id;
+      for (const step of FORM_STEPS) {
+        const element = document.getElementById(step.id);
+        if (element && element.getBoundingClientRect().top + window.scrollY <= target) current = step.id;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        current = FORM_STEPS[FORM_STEPS.length - 1].id;
+      }
+      setActiveStep(current);
+    };
+    updateActiveStep();
+    window.addEventListener("scroll", updateActiveStep, { passive: true });
+    window.addEventListener("resize", updateActiveStep);
+    return () => {
+      window.removeEventListener("scroll", updateActiveStep);
+      window.removeEventListener("resize", updateActiveStep);
+      if (stepLockTimerRef.current !== null) window.clearTimeout(stepLockTimerRef.current);
+    };
+  }, []);
 
   // ผลค้นหาแหล่งงานเป็นข้อมูลชั่วคราว (ไม่ถูกบันทึกจนกว่าจะกดเพิ่ม) และแชร์ระหว่างรายการกับแผนที่
   const [suggestions, setSuggestions] = useState<SuggestedJobSource[]>([]);
@@ -75,6 +113,25 @@ export function EditPage({
 
   const set = <K extends keyof Candidate>(key: K, value: Candidate[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
+    setError("");
+  };
+
+  const scrollToStep = (id: string) => {
+    setActiveStep(id);
+    stepLockRef.current = id;
+    if (stepLockTimerRef.current !== null) window.clearTimeout(stepLockTimerRef.current);
+    stepLockTimerRef.current = window.setTimeout(() => {
+      stepLockRef.current = null;
+      stepLockTimerRef.current = null;
+    }, 900);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const showFormError = (message: string) => {
+    setError(message);
+    window.setTimeout(() => {
+      document.getElementById("form-error")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 0);
   };
 
   const distanceInRange = draft.distanceKm !== null && draft.distanceKm >= 1 && draft.distanceKm <= 2;
@@ -82,11 +139,11 @@ export function EditPage({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!draft.name.trim()) {
-      setError("กรุณาใส่ชื่อทรัพย์หรือโครงการ");
+      showFormError("กรุณาใส่ชื่อทรัพย์หรือโครงการ");
       return;
     }
     if (draft.listingUrl.trim() && !isHttpUrl(draft.listingUrl)) {
-      setError("ลิงก์ประกาศต้องขึ้นต้นด้วย http:// หรือ https://");
+      showFormError("ลิงก์ประกาศต้องขึ้นต้นด้วย http:// หรือ https://");
       return;
     }
     setError("");
@@ -194,8 +251,9 @@ export function EditPage({
         <p>บันทึกเฉพาะสิ่งที่คุณเห็นและอ่าน เวอร์ชันนี้ยังไม่มีการคำนวณผลตอบแทน</p>
       </div>
 
-      <form className="edit-form stack" onSubmit={handleSubmit} noValidate>
-        <section className="card form-card">
+      <div className="edit-layout">
+        <form id="candidate-form" className="edit-form stack" onSubmit={handleSubmit} noValidate>
+        <section className="card form-card" id="step-01">
           <header className="form-card-head">
             <span className="step">01</span>
             <div>
@@ -263,7 +321,7 @@ export function EditPage({
           </div>
         </section>
 
-        <section className="card form-card">
+        <section className="card form-card" id="step-02">
           <header className="form-card-head">
             <span className="step">02</span>
             <div>
@@ -394,7 +452,7 @@ export function EditPage({
           </div>
         </section>
 
-        <section className="card form-card">
+        <section className="card form-card" id="step-03">
           <header className="form-card-head">
             <span className="step">03</span>
             <div>
@@ -455,32 +513,24 @@ export function EditPage({
                 <label className="field-label" htmlFor="candidate-price">
                   ราคาที่ประกาศ (บาท)
                 </label>
-                <input
+                <ThousandsInput
                   id="candidate-price"
                   className="input"
-                  type="number"
-                  min={0}
-                  step={1000}
-                  inputMode="numeric"
-                  value={draft.price ?? ""}
-                  onChange={(event) => set("price", parseNullableNumber(event.target.value))}
-                  placeholder="เช่น 2900000"
+                  value={draft.price}
+                  onValueChange={(value) => set("price", value)}
+                  placeholder="เช่น 2,900,000"
                 />
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="candidate-rent">
                   ค่าเช่าที่ประกาศ (บาท/เดือน)
                 </label>
-                <input
+                <ThousandsInput
                   id="candidate-rent"
                   className="input"
-                  type="number"
-                  min={0}
-                  step={500}
-                  inputMode="numeric"
-                  value={draft.rent ?? ""}
-                  onChange={(event) => set("rent", parseNullableNumber(event.target.value))}
-                  placeholder="เช่น 15500"
+                  value={draft.rent}
+                  onValueChange={(value) => set("rent", value)}
+                  placeholder="เช่น 15,500"
                 />
               </div>
             </div>
@@ -488,7 +538,7 @@ export function EditPage({
           </div>
         </section>
 
-        <section className="card form-card">
+        <section className="card form-card" id="step-04">
           <header className="form-card-head">
             <span className="step">04</span>
             <div>
@@ -524,7 +574,7 @@ export function EditPage({
             </fieldset>
 
             {error && (
-              <p className="form-error" role="alert">
+              <p className="form-error" id="form-error" role="alert">
                 <Icon name="alert" size={16} />
                 {error}
               </p>
@@ -553,7 +603,54 @@ export function EditPage({
             </div>
           </div>
         </section>
-      </form>
+        </form>
+
+        <aside className="edit-rail" aria-label="ทางลัดในแบบฟอร์ม">
+          <div className="edit-rail-card">
+            <span className="edit-rail-title">ขั้นตอน</span>
+            <nav className="edit-rail-nav" aria-label="ไปยังส่วนต่าง ๆ">
+              {FORM_STEPS.map((step) => (
+                <button
+                  key={step.id}
+                  type="button"
+                  className={`edit-rail-link ${activeStep === step.id ? "is-active" : ""}`}
+                  aria-current={activeStep === step.id ? "step" : undefined}
+                  onClick={() => scrollToStep(step.id)}
+                >
+                  <span className="edit-rail-number">{step.number}</span>
+                  <span>{step.label}</span>
+                </button>
+              ))}
+            </nav>
+            <button type="submit" form="candidate-form" className="btn btn--primary edit-rail-save">
+              <Icon name="check" size={16} />
+              บันทึก
+            </button>
+          </div>
+        </aside>
+
+        <div className="edit-sticky-bar">
+          <label className="visually-hidden" htmlFor="edit-section-nav">
+            ไปยังส่วน
+          </label>
+          <select
+            id="edit-section-nav"
+            className="input edit-sticky-select"
+            value={activeStep}
+            onChange={(event) => scrollToStep(event.target.value)}
+          >
+            {FORM_STEPS.map((step) => (
+              <option key={step.id} value={step.id}>
+                {step.number} {step.label}
+              </option>
+            ))}
+          </select>
+          <button type="submit" form="candidate-form" className="btn btn--primary btn--sm">
+            <Icon name="check" size={15} />
+            บันทึก
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
