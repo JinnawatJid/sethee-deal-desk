@@ -19,7 +19,23 @@ describe("candidate model", () => {
     expect(draft.transport).toEqual([]);
     expect(draft.price).toBeNull();
     expect(draft.rent).toBeNull();
+    expect(draft.latitude).toBeNull();
+    expect(draft.longitude).toBeNull();
     expect(draft.id).toBeTruthy();
+  });
+
+  it("keeps valid coordinates and rejects out-of-range ones", () => {
+    const valid = normalizeCandidate({ name: "มีพิกัด", latitude: "13.7307", longitude: 100.5698 });
+    expect(valid?.latitude).toBeCloseTo(13.7307, 4);
+    expect(valid?.longitude).toBeCloseTo(100.5698, 4);
+
+    const invalid = normalizeCandidate({ name: "พิกัดผิด", latitude: 95, longitude: -200 });
+    expect(invalid?.latitude).toBeNull();
+    expect(invalid?.longitude).toBeNull();
+
+    const noPin = normalizeCandidate({ name: "ยังไม่มีหมุด" });
+    expect(noPin?.latitude).toBeNull();
+    expect(noPin?.longitude).toBeNull();
   });
 
   it("normalizes a candidate and keeps only the book's option ids", () => {

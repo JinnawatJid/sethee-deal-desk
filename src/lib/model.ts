@@ -43,6 +43,9 @@ export interface Candidate {
   id: string;
   name: string;
   area: string;
+  /** พิกัดของทรัพย์ (ไม่บังคับ) — ใช้แสดงหมุดบนแผนที่ */
+  latitude: number | null;
+  longitude: number | null;
   listingUrl: string;
   /** ราคาที่ประกาศ (บาท) — ข้อเท็จจริงจากประกาศ ไม่ใช่ผลคำนวณ */
   price: number | null;
@@ -89,6 +92,8 @@ export function createCandidateDraft(): Candidate {
     id: uid(),
     name: "",
     area: "",
+    latitude: null,
+    longitude: null,
     listingUrl: "",
     price: null,
     rent: null,
@@ -128,6 +133,10 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
+export function hasCoordinates(candidate: Pick<Candidate, "latitude" | "longitude">): boolean {
+  return candidate.latitude !== null && candidate.longitude !== null;
+}
+
 export function formatBaht(value: number): string {
   return `฿${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)}`;
 }
@@ -158,6 +167,25 @@ function asIsoDate(value: unknown): string | null {
   return Number.isNaN(Date.parse(value)) ? null : value;
 }
 
+function asFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+function asLatitude(value: unknown): number | null {
+  const parsed = asFiniteNumber(value);
+  return parsed !== null && parsed >= -90 && parsed <= 90 ? parsed : null;
+}
+
+function asLongitude(value: unknown): number | null {
+  const parsed = asFiniteNumber(value);
+  return parsed !== null && parsed >= -180 && parsed <= 180 ? parsed : null;
+}
+
 function asStatus(value: unknown): CandidateStatus {
   return STATUS_OPTIONS.some((option) => option.value === value) ? (value as CandidateStatus) : "considering";
 }
@@ -178,6 +206,8 @@ export function normalizeCandidate(raw: unknown): Candidate | null {
     id: asString(raw.id).trim() || uid(),
     name,
     area: asString(raw.area).trim(),
+    latitude: asLatitude(raw.latitude),
+    longitude: asLongitude(raw.longitude),
     listingUrl: asString(raw.listingUrl).trim(),
     price: asNonNegativeNumber(raw.price),
     rent: asNonNegativeNumber(raw.rent),

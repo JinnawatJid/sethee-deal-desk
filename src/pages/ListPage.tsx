@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../components/Icon";
+import { MapView } from "../components/MapView";
 import {
   describeSelections,
   formatBaht,
   formatKm,
   getStatusOption,
+  hasCoordinates,
   isHttpUrl,
   JOB_SOURCE_OPTIONS,
   STATUS_OPTIONS,
@@ -22,6 +24,7 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
 
 export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; onDelete: (id: string) => void }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [view, setView] = useState<"list" | "map">("list");
 
   const counts = useMemo(() => {
     const result: Record<Filter, number> = { all: candidates.length, considering: 0, passed: 0, unsure: 0, rejected: 0 };
@@ -113,20 +116,48 @@ export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; on
             </a>
           </div>
 
-          {filtered.length === 0 ? (
-            <div className="card filter-empty">
-              <p>ไม่มีทรัพย์ในสถานะ “{getFilterLabel(filter)}”</p>
-              <button type="button" className="link-btn" onClick={() => setFilter("all")}>
-                ดูทั้งหมด
-              </button>
+          <div className="view-switch" role="group" aria-label="มุมมองรายการ">
+            <button
+              type="button"
+              className={`view-btn ${view === "list" ? "is-active" : ""}`}
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+            >
+              <Icon name="list" size={15} />
+              รายการ
+            </button>
+            <button
+              type="button"
+              className={`view-btn ${view === "map" ? "is-active" : ""}`}
+              aria-pressed={view === "map"}
+              onClick={() => setView("map")}
+            >
+              <Icon name="pin" size={15} />
+              แผนที่
+            </button>
+          </div>
+
+          <div className={`explorer view-${view}`}>
+            <div className="explorer-list">
+              {filtered.length === 0 ? (
+                <div className="card filter-empty">
+                  <p>ไม่มีทรัพย์ในสถานะ “{getFilterLabel(filter)}”</p>
+                  <button type="button" className="link-btn" onClick={() => setFilter("all")}>
+                    ดูทั้งหมด
+                  </button>
+                </div>
+              ) : (
+                <div className="candidate-grid">
+                  {filtered.map((candidate) => (
+                    <CandidateCard key={candidate.id} candidate={candidate} onDelete={onDelete} />
+                  ))}
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="candidate-grid">
-              {filtered.map((candidate) => (
-                <CandidateCard key={candidate.id} candidate={candidate} onDelete={onDelete} />
-              ))}
-            </div>
-          )}
+            <aside className="explorer-map">
+              <MapView candidates={filtered} />
+            </aside>
+          </div>
         </section>
       )}
     </div>
@@ -148,12 +179,13 @@ function CandidateCard({ candidate, onDelete }: { candidate: Candidate; onDelete
       <header className="candidate-head">
         <div className="candidate-title">
           <h2>{candidate.name}</h2>
-          {candidate.area && (
-            <p className="candidate-area">
-              <Icon name="pin" size={14} />
-              {candidate.area}
-            </p>
-          )}
+          <p className="candidate-area">
+            <Icon name="pin" size={14} />
+            <span>{candidate.area || "ยังไม่ระบุทำเล"}</span>
+            <span className={`pin-state ${hasCoordinates(candidate) ? "is-pinned" : ""}`}>
+              {hasCoordinates(candidate) ? "ปักหมุดแล้ว" : "ยังไม่ปักหมุด"}
+            </span>
+          </p>
         </div>
         <span className={`status-badge status-badge--${candidate.status}`}>{status.label}</span>
       </header>

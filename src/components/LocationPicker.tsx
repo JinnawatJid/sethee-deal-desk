@@ -1,0 +1,249 @@
+import { useEffect, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { Icon } from "./Icon";
+import { searchPlaces, type PlaceResult } from "../lib/geocode";
+import {
+  addRadiusRings,
+  DEFAULT_CENTER,
+  DEFAULT_ZOOM,
+  pickerPinIcon,
+  roundCoord,
+} from "../lib/map";
+
+/**
+ * ตัวเลือกตำแหน่งทรัพย์บนแผนที่
+ * - คลิกบนแผนที่เพื่อปักหมุด
+ * - ลากหมุดเพื่อปรับตำแหน่ง
+ * - ค้นหาชื่อสถานที่/โครงการผ่าน Nominatim (กดปุ่มเท่านั้น)
+ */
+export function LocationPicker({
+  latitude,
+  longitude,
+  onChange,
+}: {
+  latitude: number | null;
+  longitude: number | null;
+  onChange: (latitude: number | null, longitude: number | null) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
+  const ringsRef = useRef<L.LayerGroup | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const abortRef = useRef<AbortController | null>(null);
+  const lastSearchAt = useRef(0);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<PlaceResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+
+  const hasPin = latitude !== null && longitude !== null;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || mapRef.current) return;
+
+    const startLat = latitude ?? DEFAULT_CENTER[0];
+    const startLng = longitude ?? DEFAULT_CENTER[1];
+    const map = L.map(container, {
+      center: [startLat, startLng],
+      zoom: latitude !== null ? 15 : DEFAULT_ZOOM,
+      scrollWheelZoom: false,
+      zoomControl: true,
+    });
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
+    }).addTo(map);
+
+    ringsRef.current = L.layerGroup().addTo(map);
+
+    map.on("click", (event: L.LeafletMouseEvent) => {
+      onChangeRef.current(roundCoord(event.latlng.lat), roundCoord(event.latlng.lng));
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      abortRef.current?.abort();
+      map.remove();
+      mapRef.current = null;
+      markerRef.current = null;
+      ringsRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = ringsRef.current;
+    if (!map) return;
+    if (group) group.clearLayers();
+
+    if (latitude === null || longitude === null) {
+      if (markerRef.current) {
+        map.removeLayer(markerRef.current);
+        markerRef.current = null;
+      }
+      return;
+    }
+
+    if (!markerRef.current) {
+      const marker = L.marker([latitude, longitude], {
+        icon: pickerPinIcon(),
+        draggable: true,
+        title: "ตำแหน่งทรัพย์ (ลากเพื่อปรับ)",
+      });
+      marker.on("dragend", () => {
+        const point = marker.getLatLng();
+        onChangeRef.current(roundCoord(point.lat), roundCoord(point.lng));
+      });
+      marker.addTo(map);
+      markerRef.current = marker;
+    } else {
+      markerRef.current.setLatLng([latitude, longitude]);
+    }
+
+    if (group) addRadiusRings(group, latitude, longitude);
+  }, [latitude, longitude]);
+
+  const clearPin = () => {
+    onChange(null, null);
+    setQuery("");
+    setResults([]);
+    setSearchError("");
+  };
+
+  const handleSearch = async () => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setSearchError("พิมพ์ชื่อสถานที่หรือโครงการอย่างน้อย 2 ตัวอักษร");
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastSearchAt.current < 1100) {
+      setSearchError("ระบบค้นหาขอให้เว้นระยะอย่างน้อย 1 วินาทีระหว่างการค้นหาแต่ละครั้ง");
+      return;
+    }
+    lastSearchAt.current = now;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setSearching(true);
+    setSearchError("");
+    setResults([]);
+    try {
+      const found = await searchPlaces(q, controller.signal);
+      setResults(found);
+      if (found.length === 0) {
+        setSearchError("ไม่พบสถานที่นี้ — ลองชื่ออื่น หรือคลิกบนแผนที่เพื่อปักหมุดเอง");
+      }
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") {
+        setSearchError("ค้นหาไม่สำเร็จ — ตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง");
+      }
+    } finally {
+      if (!controller.signal.aborted) setSearching(false);
+    }
+  };
+
+  const chooseResult = (place: PlaceResult) => {
+    onChange(roundCoord(place.lat), roundCoord(place.lon));
+    setResults([]);
+    setQuery(place.label);
+    setSearchError("");
+    mapRef.current?.setView([place.lat, place.lon], 16);
+  };
+
+  return (
+    <div className="location-picker">
+      <div className="location-search">
+        <label className="field-label" htmlFor="location-search-input">
+          ค้นหาชื่อสถานที่ / โครงการ (ไม่บังคับ)
+        </label>
+        <div className="location-search-row">
+          <input
+            id="location-search-input"
+            className="input"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void handleSearch();
+              }
+            }}
+            placeholder="เช่น มหาวิทยาลัยเกษตรศาสตร์ / เดอะมอลล์ งามวงศ์วาน"
+            autoComplete="off"
+          />
+          <button type="button" className="btn btn--ghost" onClick={() => void handleSearch()} disabled={searching}>
+            {searching ? "กำลังค้นหา…" : "ค้นหา"}
+          </button>
+        </div>
+        <p className="field-hint">
+          ค้นหาเมื่อกดปุ่มเท่านั้น — ข้อมูลจาก OpenStreetMap (Nominatim) ประเทศไทย อาจไม่ครบทุกโครงการ
+        </p>
+      </div>
+
+      {searchError && (
+        <p className="location-message" role="status">
+          {searchError}
+        </p>
+      )}
+
+      {results.length > 0 && (
+        <ul className="location-results" aria-label="ผลการค้นหา">
+          {results.map((place) => (
+            <li key={place.id}>
+              <button type="button" className="location-result" onClick={() => chooseResult(place)}>
+                <Icon name="pin" size={15} />
+                <span>{place.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="location-map-wrap">
+        <div ref={containerRef} className="location-map" aria-label="แผนที่สำหรับปักหมุดตำแหน่งทรัพย์" />
+      </div>
+
+      <div className="location-foot">
+        <p className="location-coordinates">
+          {hasPin ? (
+            <>
+              ปักหมุดที่ {latitude.toFixed(6)}, {longitude.toFixed(6)} — คลิกแผนที่หรือลากหมุดเพื่อย้ายตำแหน่ง
+            </>
+          ) : (
+            "ยังไม่ได้ปักหมุด — คลิกบนแผนที่เพื่อปักหมุดตำแหน่งทรัพย์ หรือค้นหาชื่อสถานที่ด้านบน"
+          )}
+        </p>
+        {hasPin && (
+          <button type="button" className="btn btn--ghost btn--sm btn--danger-text" onClick={clearPin}>
+            <Icon name="trash" size={14} />
+            ลบหมุด
+          </button>
+        )}
+      </div>
+
+      <div className="map-legend map-legend--rings">
+        <span className="legend-item">
+          <span className="ring-swatch ring-swatch--1" /> 1 กม.
+        </span>
+        <span className="legend-item">
+          <span className="ring-swatch ring-swatch--2" /> 2 กม.
+        </span>
+        <span className="legend-hint">วงกลมรอบตำแหน่งที่ปักหมุด</span>
+      </div>
+    </div>
+  );
+}

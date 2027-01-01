@@ -1,7 +1,7 @@
 {
   "name": "sethee",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "เศรษฐี — รายการทรัพย์ที่กำลังพิจารณา ตามกฎทองข้อ 1 (แหล่งงาน 1–2 กม. + เดินทางสะดวก)",
   "scripts": {
@@ -14,10 +14,12 @@
     "deploy": "npm run build && gh-pages -d dist -m deploy"
   },
   "dependencies": {
+    "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^5.1.0",

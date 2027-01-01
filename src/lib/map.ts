@@ -1,0 +1,63 @@
+import L from "leaflet";
+import type { CandidateStatus } from "./model";
+
+/** กรุงเทพฯ — จุดเริ่มต้นเมื่อทรัพย์ยังไม่มีหมุด */
+export const DEFAULT_CENTER: L.LatLngTuple = [13.7563, 100.5018];
+export const DEFAULT_ZOOM = 11;
+
+export const STATUS_COLORS: Record<CandidateStatus, string> = {
+  considering: "#7a8a80",
+  passed: "#0f8a5f",
+  unsure: "#c79a2e",
+  rejected: "#a93e2c",
+};
+
+const PIN_SVG = (color: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 38" width="30" height="40" aria-hidden="true">
+    <path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14c0 9.7 12.5 22.5 12.5 22.5S26.5 23.7 26.5 14C26.5 7.1 20.9 1.5 14 1.5Z"
+      fill="${color}" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="14" cy="13.5" r="4.6" fill="#ffffff"/>
+  </svg>`;
+
+export function propertyPinIcon(status: CandidateStatus, selected = false): L.DivIcon {
+  return L.divIcon({
+    className: `map-pin-wrapper ${selected ? "is-selected" : ""}`,
+    html: `<span class="map-pin">${PIN_SVG(STATUS_COLORS[status])}</span>`,
+    iconSize: [30, 40],
+    iconAnchor: [15, 38],
+    popupAnchor: [0, -34],
+  });
+}
+
+export function pickerPinIcon(): L.DivIcon {
+  return L.divIcon({
+    className: "map-pin-wrapper is-picker",
+    html: `<span class="map-pin">${PIN_SVG("#0c6b4c")}</span>`,
+    iconSize: [30, 40],
+    iconAnchor: [15, 38],
+  });
+}
+
+/** วงกลมรัศมี 1 กม. (เส้นประ) และ 2 กม. (เส้นทึบ) รอบตำแหน่งทรัพย์ */
+export function addRadiusRings(group: L.LayerGroup, lat: number, lng: number): void {
+  L.circle([lat, lng], {
+    radius: 1000,
+    color: "#8f6a15",
+    weight: 1.6,
+    dashArray: "6 6",
+    fill: false,
+    interactive: false,
+  }).addTo(group);
+  L.circle([lat, lng], {
+    radius: 2000,
+    color: "#0c6b4c",
+    weight: 2,
+    fillColor: "#0c6b4c",
+    fillOpacity: 0.05,
+    interactive: false,
+  }).addTo(group);
+}
+
+export function roundCoord(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
+}

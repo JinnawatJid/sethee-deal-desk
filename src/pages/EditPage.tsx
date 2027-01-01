@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Icon, type IconName } from "../components/Icon";
+import { LocationPicker } from "../components/LocationPicker";
 import {
   createCandidateDraft,
   isHttpUrl,
@@ -322,6 +323,25 @@ export function EditPage({
                 ))}
               </div>
             </fieldset>
+          </div>
+        </section>
+
+        <section className="card form-card">
+          <header className="form-card-head">
+            <span className="step">03</span>
+            <div>
+              <h2>ตำแหน่งบนแผนที่</h2>
+              <p>ไม่บังคับ — ใช้แสดงหมุดของทรัพย์นี้ในหน้ารายการ</p>
+            </div>
+          </header>
+          <div className="form-body">
+            <LocationPicker
+              latitude={draft.latitude}
+              longitude={draft.longitude}
+              onChange={(latitude, longitude) =>
+                setDraft((current) => ({ ...current, latitude, longitude }))
+              }
+            />
           </div>
         </section>
 
