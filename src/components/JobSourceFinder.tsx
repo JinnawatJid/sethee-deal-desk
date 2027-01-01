@@ -8,13 +8,13 @@ import {
   type JobSourceCategory,
   type JobSourcePin,
 } from "../lib/model";
-import { parseCoordinateInput } from "../lib/geocode";
+import { resolveLocationInput } from "../lib/geocode";
 import {
   MAX_SUGGESTIONS_PER_CATEGORY,
   suggestJobSources,
   type SuggestedJobSource,
 } from "../lib/overpass";
-import { JOB_SOURCE_COLORS, roundCoord } from "../lib/map";
+import { DEFAULT_CENTER, JOB_SOURCE_COLORS, roundCoord } from "../lib/map";
 
 // OSM "office" รวมมูลนิธิ/สมาคม/สำนักงานเล็ก ๆ ไว้ด้วย — ไม่ตั้งเป็นค่าที่เลือกให้อัตโนมัติ
 const LOW_CONFIDENCE_BUSINESS_KINDS = new Set([
@@ -74,6 +74,7 @@ export function JobSourceFinder({
   const [manualCategory, setManualCategory] = useState<JobSourceCategory>("business");
   const [manualCoordinates, setManualCoordinates] = useState("");
   const [manualError, setManualError] = useState("");
+  const [manualBusy, setManualBusy] = useState(false);
 
   // เปลี่ยนตำแหน่งทรัพย์ = ผลค้นหาเดิมใช้ไม่ได้
   useEffect(() => {
@@ -135,31 +136,42 @@ export function JobSourceFinder({
     setMessage(`เพิ่มแหล่งงาน ${newPins.length} แห่งแล้ว`);
   };
 
-  const addManual = () => {
+  const addManual = async () => {
+    if (manualBusy) return;
     const name = manualName.trim();
     if (!name) {
       setManualError("กรุณาใส่ชื่อแหล่งงาน");
       return;
     }
-    const parsed = parseCoordinateInput(manualCoordinates);
-    if (!parsed) {
-      setManualError("พิกัดไม่ถูกต้อง — วางเป็น “ละติจูด, ลองจิจูด” หรือลิงก์ Google Maps ที่มีพิกัด");
-      return;
-    }
     setManualError("");
-    onAdd([
-      {
-        id: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        name,
-        category: manualCategory,
-        latitude: roundCoord(parsed.lat),
-        longitude: roundCoord(parsed.lng),
-        source: "manual",
-      },
-    ]);
-    setManualName("");
-    setManualCoordinates("");
-    setMessage(`เพิ่มแหล่งงาน “${name}” แล้ว`);
+    setManualBusy(true);
+    try {
+      const reference = hasPropertyPin
+        ? { lat: latitude as number, lng: longitude as number }
+        : { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] };
+      const parsed = await resolveLocationInput(manualCoordinates, reference);
+      if (!parsed) {
+        setManualError(
+          "พิกัดไม่ถูกต้อง — วางเป็น “ละติจูด, ลองจิจูด”, ลิงก์ Google Maps ที่มีพิกัด หรือ Plus Code เช่น WH8J+FV Bangkok",
+        );
+        return;
+      }
+      onAdd([
+        {
+          id: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          category: manualCategory,
+          latitude: roundCoord(parsed.lat),
+          longitude: roundCoord(parsed.lng),
+          source: "manual",
+        },
+      ]);
+      setManualName("");
+      setManualCoordinates("");
+      setMessage(`เพิ่มแหล่งงาน “${name}” แล้ว`);
+    } finally {
+      setManualBusy(false);
+    }
   };
 
   return (
@@ -291,7 +303,7 @@ export function JobSourceFinder({
       )}
 
       <details className="job-manual">
-        <summary>ไม่พบใน OSM? เพิ่มแหล่งงานเองจากพิกัด Google Maps</summary>
+        <summary>ไม่พบใน OSM? เพิ่มแหล่งงานเองจากพิกัด / Plus Code Google Maps</summary>
         <div className="job-manual-body">
           <div className="grid-2">
             <div className="field">
@@ -328,7 +340,7 @@ export function JobSourceFinder({
           </div>
           <div className="field">
             <label className="field-label" htmlFor="job-manual-coordinates">
-              พิกัด (ละติจูด, ลองจิจูด) หรือลิงก์ Google Maps ที่มีพิกัด
+              พิกัด หรือ Plus Code (หรือลิงก์ Google Maps ที่มีพิกัด)
             </label>
             <div className="location-search-row">
               <input
@@ -337,11 +349,17 @@ export function JobSourceFinder({
                 type="text"
                 value={manualCoordinates}
                 onChange={(event) => setManualCoordinates(event.target.value)}
-                placeholder="เช่น 13.500000, 100.980000"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void addManual();
+                  }
+                }}
+                placeholder="เช่น 13.500000, 100.980000 หรือ WH8J+FV Bangkok"
                 autoComplete="off"
               />
-              <button type="button" className="btn btn--ghost" onClick={addManual}>
-                เพิ่มแหล่งงานนี้
+              <button type="button" className="btn btn--ghost" onClick={() => void addManual()} disabled={manualBusy}>
+                {manualBusy ? "กำลังอ่าน…" : "เพิ่มแหล่งงานนี้"}
               </button>
             </div>
           </div>
@@ -351,7 +369,8 @@ export function JobSourceFinder({
             </p>
           )}
           <p className="field-hint">
-            ใช้วิธีเดียวกับพิกัดทรัพย์: ใน Google Maps คลิกขวาที่จุดนั้น → คัดลอกตัวเลขพิกัด → วางที่นี่
+            ใช้วิธีเดียวกับพิกัดทรัพย์: ใน Google Maps คลิกขวาที่จุดนั้น → คัดลอกตัวเลขพิกัด แล้ววางที่นี่
+            หรือใช้ Plus Code จาก Google Maps เช่น WH8J+FV Bangkok
           </p>
         </div>
       </details>

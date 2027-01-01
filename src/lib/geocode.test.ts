@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseCoordinateInput } from "./geocode";
+import {
+  extractPlusCode,
+  parseCoordinateInput,
+  parsePlusCodeInput,
+  resolveLocationInput,
+} from "./geocode";
 
 describe("parseCoordinateInput", () => {
   it("parses a plain coordinate pair", () => {
@@ -28,5 +33,29 @@ describe("parseCoordinateInput", () => {
     expect(parseCoordinateInput("https://maps.app.goo.gl/abc123")).toBeNull();
     expect(parseCoordinateInput("")).toBeNull();
     expect(parseCoordinateInput("มหาวิทยาลัยเกษตรศาสตร์")).toBeNull();
+  });
+
+  it("parses the Google Maps Plus Code example WH8J+FV Bangkok", () => {
+    expect(extractPlusCode("WH8J+FV Bangkok")).toEqual({ code: "WH8J+FV", locality: "Bangkok", short: true });
+    const decoded = parsePlusCodeInput("WH8J+FV Bangkok", { lat: 13.7563, lng: 100.5018 });
+    expect(decoded).not.toBeNull();
+    expect(decoded?.lat).toBeCloseTo(13.9161875, 5);
+    expect(decoded?.lng).toBeCloseTo(100.5821875, 5);
+  });
+
+  it("decodes a full plus code with or without a locality suffix", () => {
+    const full = "7P52WH8J+FV";
+    const a = parsePlusCodeInput(full, { lat: 0, lng: 0 });
+    const b = parsePlusCodeInput(`${full}, Bangkok`, { lat: 0, lng: 0 });
+    expect(a).not.toBeNull();
+    expect(b).not.toBeNull();
+    expect(a?.lat).toBeCloseTo(13.9161875, 5);
+    expect(b?.lng).toBeCloseTo(100.5821875, 5);
+  });
+
+  it("resolves a plain coordinate directly and rejects arbitrary text", async () => {
+    const direct = await resolveLocationInput("13.75,100.5", { lat: 13.0, lng: 100.0 });
+    expect(direct).toEqual({ lat: 13.75, lng: 100.5 });
+    expect(await resolveLocationInput("ไม่ใช่พิกัด", { lat: 13.0, lng: 100.0 })).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 {
   "name": "sethee",
   "private": true,
-  "version": "0.2.3",
+  "version": "0.2.4",
   "type": "module",
   "description": "เศรษฐี — รายการทรัพย์ที่กำลังพิจารณา ตามกฎทองข้อ 1 (แหล่งงาน 1–2 กม. + เดินทางสะดวก)",
   "scripts": {
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "leaflet": "^1.9.4",
+    "open-location-code": "^1.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

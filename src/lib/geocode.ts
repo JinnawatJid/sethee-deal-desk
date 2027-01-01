@@ -1,3 +1,9 @@
+import { OpenLocationCode } from "open-location-code";
+
+const olc = new OpenLocationCode();
+const PLUS_CODE_PATTERN =
+  /^((?:[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{1,3}))(?:[\s,]+(.+))?$/i;
+
 export interface PlaceResult {
   id: string;
   label: string;
@@ -45,6 +51,77 @@ export function parseCoordinateInput(raw: string): ParsedCoordinates | null {
   if (query) return validCoordinates(Number(query[1]), Number(query[2]));
 
   return null;
+}
+
+export interface PlusCodeParts {
+  /** Open Location Code ตัวพิมพ์ใหญ่ เช่น WH8J+FV หรือ 7P52WH8J+FV */
+  code: string;
+  /** ชื่อท้องที่ที่ Google Maps ต่อท้าย เช่น Bangkok (ใช้เป็น reference ให้ short code) */
+  locality: string;
+  short: boolean;
+}
+
+/** แยก Plus Code ออกจากข้อความ เช่น “WH8J+FV Bangkok” */
+export function extractPlusCode(raw: string): PlusCodeParts | null {
+  const match = raw.trim().match(PLUS_CODE_PATTERN);
+  if (!match) return null;
+  const code = match[1].toUpperCase();
+  const locality = (match[2] ?? "").trim();
+  try {
+    if (olc.isFull(code)) return { code, locality, short: false };
+    if (olc.isShort(code)) return { code, locality, short: true };
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** ถอด Plus Code เป็นพิกัด — short code ต้องมีพิกัดอ้างอิงใกล้เคียง */
+export function parsePlusCodeInput(
+  raw: string,
+  reference: ParsedCoordinates,
+): ParsedCoordinates | null {
+  const parts = extractPlusCode(raw);
+  if (!parts) return null;
+  try {
+    const full = parts.short ? olc.recoverNearest(parts.code, reference.lat, reference.lng) : parts.code;
+    if (!olc.isFull(full)) return null;
+    const area = olc.decode(full);
+    return validCoordinates(area.latitudeCenter, area.longitudeCenter);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * รับได้ทั้งพิกัด/ลิงก์ Google Maps หรือ Plus Code
+ * - full Plus Code: ถอดได้ทันที
+ * - short Plus Code ที่มีชื่อท้องที่ (เช่น “WH8J+FV Bangkok”): หาพิกัดอ้างอิงจากชื่อท้องที่ผ่าน Nominatim ก่อน
+ * - ถ้าหาชื่อท้องที่ไม่ได้ ใช้ reference ที่ส่งเข้ามา (เช่น จุดกลางแผนที่/พิกัดทรัพย์)
+ */
+export async function resolveLocationInput(
+  raw: string,
+  fallbackReference: ParsedCoordinates,
+  signal?: AbortSignal,
+): Promise<ParsedCoordinates | null> {
+  const direct = parseCoordinateInput(raw);
+  if (direct) return direct;
+
+  const parts = extractPlusCode(raw);
+  if (!parts) return null;
+  if (!parts.short) return parsePlusCodeInput(parts.code, fallbackReference);
+
+  let reference = fallbackReference;
+  if (parts.locality) {
+    try {
+      const places = await searchPlaces(parts.locality, signal);
+      if (places.length > 0) reference = { lat: places[0].lat, lng: places[0].lon };
+    } catch (error) {
+      if ((error as { name?: string })?.name === "AbortError") throw error;
+      // ใช้ reference เดิมต่อ
+    }
+  }
+  return parsePlusCodeInput(parts.code, reference);
 }
 
 interface NominatimItem {

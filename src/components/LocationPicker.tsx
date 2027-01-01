@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Icon } from "./Icon";
-import { parseCoordinateInput, searchPlaces, type PlaceResult } from "../lib/geocode";
+import { resolveLocationInput, searchPlaces, type PlaceResult } from "../lib/geocode";
 import {
   distanceKmBetween,
   formatKm,
@@ -51,6 +51,7 @@ export function LocationPicker({
   const [searchError, setSearchError] = useState("");
   const [coordInput, setCoordInput] = useState("");
   const [coordError, setCoordError] = useState("");
+  const [coordBusy, setCoordBusy] = useState(false);
 
   const hasPin = latitude !== null && longitude !== null;
 
@@ -161,19 +162,29 @@ export function LocationPicker({
     setCoordError("");
   };
 
-  const applyCoordinates = () => {
-    const parsed = parseCoordinateInput(coordInput);
-    if (!parsed) {
-      setCoordError(
-        "รูปแบบพิกัดไม่ถูกต้อง — วางเป็น “ละติจูด, ลองจิจูด” หรือลิงก์ Google Maps ที่มีค่าพิกัด (ลิงก์ย่อมักไม่มีพิกัด)",
-      );
-      return;
-    }
+  const applyCoordinates = async () => {
+    if (coordBusy) return;
     setCoordError("");
-    onChange(roundCoord(parsed.lat), roundCoord(parsed.lng));
-    setResults([]);
-    setSearchError("");
-    mapRef.current?.setView([parsed.lat, parsed.lng], 13);
+    setCoordBusy(true);
+    try {
+      const center = mapRef.current?.getCenter();
+      const fallback = center
+        ? { lat: center.lat, lng: center.lng }
+        : { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] };
+      const parsed = await resolveLocationInput(coordInput, fallback);
+      if (!parsed) {
+        setCoordError(
+          "รูปแบบไม่ถูกต้อง — วางเป็น “ละติจูด, ลองจิจูด”, ลิงก์ Google Maps ที่มีพิกัด หรือ Plus Code เช่น WH8J+FV Bangkok (ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัด)",
+        );
+        return;
+      }
+      onChange(roundCoord(parsed.lat), roundCoord(parsed.lng));
+      setResults([]);
+      setSearchError("");
+      mapRef.current?.setView([parsed.lat, parsed.lng], 13);
+    } finally {
+      setCoordBusy(false);
+    }
   };
 
   const handleSearch = async () => {
@@ -248,7 +259,7 @@ export function LocationPicker({
         </div>
         <p className="field-hint">
           ค้นหาเมื่อกดปุ่มเท่านั้น — ข้อมูลจาก OpenStreetMap (Nominatim) ประเทศไทย อาจไม่ครบทุกโครงการ
-          หากไม่พบ ให้ใช้ช่องวางพิกัดจาก Google Maps ด้านล่างแผนที่
+          หากไม่พบ ให้ใช้ช่องวางพิกัด/Plus Code จาก Google Maps ด้านล่างแผนที่
         </p>
       </div>
 
@@ -307,11 +318,11 @@ export function LocationPicker({
       <details className="google-paste">
         <summary>
           <Icon name="pin" size={14} />
-          หรือวางพิกัดจาก Google Maps (คัดลอกพิกัดเอง)
+          หรือวางพิกัด / Plus Code จาก Google Maps (คัดลอกเอง)
         </summary>
         <div className="google-paste-body">
           <label className="field-label" htmlFor="google-coordinates">
-            พิกัดจาก Google Maps (ละติจูด, ลองจิจูด) หรือลิงก์ที่มีพิกัด
+            พิกัดหรือ Plus Code จาก Google Maps (เช่น 13.744127, 100.501556 หรือ WH8J+FV Bangkok)
           </label>
           <div className="location-search-row">
             <input
@@ -326,14 +337,14 @@ export function LocationPicker({
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
-                  applyCoordinates();
+                  void applyCoordinates();
                 }
               }}
-              placeholder="เช่น 13.744127, 100.501556"
+              placeholder="เช่น 13.744127, 100.501556 หรือ WH8J+FV Bangkok"
               autoComplete="off"
             />
-            <button type="button" className="btn btn--ghost" onClick={applyCoordinates}>
-              ใช้พิกัดนี้
+            <button type="button" className="btn btn--ghost" onClick={() => void applyCoordinates()} disabled={coordBusy}>
+              {coordBusy ? "กำลังอ่าน…" : "ใช้พิกัดนี้"}
             </button>
           </div>
           {coordError && (
@@ -343,12 +354,16 @@ export function LocationPicker({
           )}
           <ol className="google-steps">
             <li>เปิด Google Maps แล้วค้นหาทรัพย์หรือแหล่งงาน</li>
-            <li>บนคอมพิวเตอร์: คลิกขวาที่จุดนั้น → คลิกตัวเลขพิกัดบนสุดของเมนูเพื่อคัดลอก</li>
+            <li>
+              บนคอมพิวเตอร์: คลิกขวาที่จุดนั้น → คลิกตัวเลขพิกัดบนสุดของเมนูเพื่อคัดลอก
+              หรือคัดลอก Plus Code ที่แสดงในหน้ารายละเอียดสถานที่
+            </li>
             <li>วางในช่องด้านบน แล้วกด “ใช้พิกัดนี้”</li>
           </ol>
           <p className="field-hint">
-            รองรับลิงก์ Google Maps ที่มีพิกัด เช่น …/@13.744127,100.501556,17z หรือ …!3d13.744127!4d100.501556
-            — ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัดในตัว ให้เปิดลิงก์นั้นแล้วคัดลอกพิกัดจากหน้าแผนที่
+            รองรับพิกัด “ละติจูด, ลองจิจูด”, ลิงก์ Google Maps ที่มีพิกัด เช่น …/@13.744127,100.501556,17z หรือ
+            …!3d13.744127!4d100.501556, และ Plus Code ทั้งแบบเต็ม (7P52WH8J+FV) หรือแบบสั้นพร้อมชื่อท้องที่
+            (WH8J+FV Bangkok) — ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัดในตัว ให้เปิดลิงก์นั้นแล้วคัดลอกพิกัดจากหน้าแผนที่
           </p>
         </div>
       </details>
