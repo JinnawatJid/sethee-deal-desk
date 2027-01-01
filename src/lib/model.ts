@@ -2,7 +2,7 @@ export type CandidateStatus = "considering" | "passed" | "unsure" | "rejected";
 
 export type JobSourceCategory = "business" | "industrial" | "university" | "government" | "other";
 
-/** แหล่งงานที่ปักหมุดไว้ (จาก OSM หรือเพิ่มเอง) — ระยะทางคำนวณสดจากพิกัดทรัพย์ */
+/** แหล่งงานที่ปักหมุดไว้ (จาก OSM หรือเพิ่มเอง) ระยะทางคำนวณสดจากพิกัดทรัพย์ */
 export interface JobSourcePin {
   id: string;
   name: string;
@@ -56,13 +56,13 @@ export interface Candidate {
   id: string;
   name: string;
   area: string;
-  /** พิกัดของทรัพย์ (ไม่บังคับ) — ใช้แสดงหมุดบนแผนที่ */
+  /** พิกัดของทรัพย์ (ไม่บังคับ) ใช้แสดงหมุดบนแผนที่ */
   latitude: number | null;
   longitude: number | null;
   listingUrl: string;
-  /** ราคาที่ประกาศ (บาท) — ข้อเท็จจริงจากประกาศ ไม่ใช่ผลคำนวณ */
+  /** ราคาที่ประกาศ (บาท) เป็นข้อเท็จจริงจากประกาศ ไม่ใช่ผลคำนวณ */
   price: number | null;
-  /** ค่าเช่าที่ประกาศ (บาท/เดือน) — ข้อเท็จจริงจากประกาศ */
+  /** ค่าเช่าที่ประกาศ (บาท/เดือน) เป็นข้อเท็จจริงจากประกาศ */
   rent: number | null;
   status: CandidateStatus;
   jobSources: string[];
@@ -167,7 +167,7 @@ export function isJobSourceCategory(value: unknown): value is JobSourceCategory 
   return typeof value === "string" && (JOB_SOURCE_CATEGORIES as readonly string[]).includes(value);
 }
 
-/** ระยะทางเส้นตรงระหว่างสองพิกัด (กิโลเมตร) — haversine */
+/** ระยะทางเส้นตรงระหว่างสองพิกัด (กิโลเมตร) คำนวณด้วย haversine */
 export function distanceKmBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (degrees: number) => (degrees * Math.PI) / 180;
   const earthRadiusKm = 6371.0088;

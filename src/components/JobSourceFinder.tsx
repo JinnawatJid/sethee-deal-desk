@@ -16,7 +16,7 @@ import {
 } from "../lib/overpass";
 import { DEFAULT_CENTER, JOB_SOURCE_COLORS, roundCoord } from "../lib/map";
 
-// OSM "office" รวมมูลนิธิ/สมาคม/สำนักงานเล็ก ๆ ไว้ด้วย — ไม่ตั้งเป็นค่าที่เลือกให้อัตโนมัติ
+// OSM "office" รวมมูลนิธิ/สมาคม/สำนักงานเล็ก ๆ ไว้ด้วย จึงไม่ตั้งเป็นค่าที่เลือกให้อัตโนมัติ
 const LOW_CONFIDENCE_BUSINESS_KINDS = new Set([
   "foundation",
   "ngo",
@@ -129,7 +129,7 @@ export function JobSourceFinder({
       setStatus("done");
     } catch {
       setStatus("error");
-      setError("ค้นหาแหล่งงานไม่สำเร็จ — ลองอีกครั้ง หรือเพิ่มแหล่งงานเองด้วยพิกัด Google Maps ด้านล่าง");
+      setError("ค้นหาแหล่งงานไม่สำเร็จ ลองอีกครั้ง หรือเพิ่มแหล่งงานเองด้วยพิกัด Google Maps ด้านล่าง");
     }
   };
 
@@ -171,7 +171,7 @@ export function JobSourceFinder({
       const parsed = await resolveLocationInput(manualCoordinates, reference);
       if (!parsed) {
         setManualError(
-          "พิกัดไม่ถูกต้อง — วางเป็น “ละติจูด, ลองจิจูด”, ลิงก์ Google Maps ที่มีพิกัด หรือ Plus Code เช่น WH8J+FV Bangkok",
+          "พิกัดไม่ถูกต้อง ลองวางเป็น “ละติจูด, ลองจิจูด” ลิงก์ Google Maps ที่มีพิกัด หรือ Plus Code เช่น WH8J+FV Bangkok",
         );
         return;
       }
@@ -202,7 +202,7 @@ export function JobSourceFinder({
             แหล่งงานรอบ ๆ 2 กม.
           </h3>
           <p>
-            ค้นหาจาก OpenStreetMap แล้วเลือกเป็นชุด — ไม่ต้องปักทีละแห่ง
+            ค้นหาจาก OpenStreetMap แล้วเลือกเป็นชุด ไม่ต้องปักทีละแห่ง
             (แสดงสูงสุด {MAX_SUGGESTIONS_PER_CATEGORY} แห่งที่ใกล้ที่สุดต่อประเภท)
           </p>
         </div>
@@ -225,7 +225,7 @@ export function JobSourceFinder({
       )}
       {status === "done" && suggestions.length === 0 && (
         <p className="job-finder-hint">
-          ไม่พบแหล่งงานในระยะ 2 กม. จาก OpenStreetMap — อาจเป็นเพราะข้อมูลยังไม่ครบ
+          ไม่พบแหล่งงานในระยะ 2 กม. จาก OpenStreetMap ข้อมูลอาจยังไม่ครบ
           ลองค้นหาใน Google Maps แล้วเพิ่มเองด้านล่างได้
         </p>
       )}
@@ -271,7 +271,7 @@ export function JobSourceFinder({
           </div>
 
           {onlySelected && visibleSuggestions.length === 0 ? (
-            <p className="job-finder-hint">ยังไม่ได้เลือกแหล่งงาน — ปิด “แสดงเฉพาะที่เลือก” เพื่อดูทั้งหมด</p>
+            <p className="job-finder-hint">ยังไม่ได้เลือกแหล่งงาน ปิด “แสดงเฉพาะที่เลือก” เพื่อดูทั้งหมด</p>
           ) : (
             <div className="job-suggestion-groups">
               {groups.map((group) => (
@@ -320,7 +320,7 @@ export function JobSourceFinder({
               <Icon name="plus" size={14} />
               เพิ่มที่เลือก ({available.filter((item) => selected.includes(item.osmId)).length})
             </button>
-            <span className="job-attribution">ข้อมูลจาก OpenStreetMap — อาจไม่ครบทุกแห่ง ตรวจสอบก่อนยืนยัน</span>
+            <span className="job-attribution">ข้อมูลจาก OpenStreetMap อาจไม่ครบทุกแห่ง ตรวจสอบก่อนยืนยัน</span>
           </div>
         </div>
       )}
@@ -356,7 +356,7 @@ export function JobSourceFinder({
       )}
 
       <details className="job-manual">
-        <summary>ไม่พบใน OSM? เพิ่มแหล่งงานเองจากพิกัด / Plus Code Google Maps</summary>
+        <summary>ไม่พบใน OSM ก็เพิ่มแหล่งงานเองได้จากพิกัดหรือ Plus Code Google Maps</summary>
         <div className="job-manual-body">
           <div className="grid-2">
             <div className="field">

@@ -1,7 +1,7 @@
 import L from "leaflet";
 import type { CandidateStatus, JobSourceCategory } from "./model";
 
-/** กรุงเทพฯ — จุดเริ่มต้นเมื่อทรัพย์ยังไม่มีหมุด */
+/** จุดเริ่มต้นเมื่อทรัพย์ยังไม่มีหมุดคือกรุงเทพฯ */
 export const DEFAULT_CENTER: L.LatLngTuple = [13.7563, 100.5018];
 export const DEFAULT_ZOOM = 11;
 

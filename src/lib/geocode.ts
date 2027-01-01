@@ -11,7 +11,7 @@ export interface PlaceResult {
   label: string;
   lat: number;
   lon: number;
-  /** ประเภทผลลัพธ์ — ไม่ระบุ = สถานที่จาก Nominatim */
+  /** ประเภทผลลัพธ์ (ไม่ระบุ = สถานที่จาก Nominatim) */
   kind?: PlaceResultKind;
   /** Plus Code แบบเต็ม (เฉพาะผลลัพธ์ชนิด plus_code) */
   fullCode?: string;
@@ -36,7 +36,7 @@ function validCoordinates(lat: number, lng: number): ParsedCoordinates | null {
  * - "…/@13.744127,100.501556,17z"
  * - "…!3d13.744127!4d100.501556"
  * - "…?q=13.744127,100.501556"
- * ไม่อ่าน/ไม่ขยายลิงก์ย่อ (maps.app.goo.gl) — ต้องคัดลอกพิกัดเอง
+ * ไม่อ่าน/ไม่ขยายลิงก์ย่อ (maps.app.goo.gl) ต้องคัดลอกพิกัดเอง
  */
 export function parseCoordinateInput(raw: string): ParsedCoordinates | null {
   const text = raw.trim();
@@ -94,7 +94,7 @@ function decodeFullPlusCode(fullCode: string): ParsedCoordinates | null {
   }
 }
 
-/** ถอด Plus Code เป็นพิกัด — short code ต้องมีพิกัดอ้างอิงใกล้เคียง */
+/** ถอด Plus Code เป็นพิกัด (short code ต้องมีพิกัดอ้างอิงใกล้เคียง) */
 export function parsePlusCodeInput(
   raw: string,
   reference: ParsedCoordinates,
@@ -210,7 +210,7 @@ interface NominatimItem {
 
 /**
  * ค้นหาชื่อสถานที่ด้วย OpenStreetMap Nominatim (จำกัดเฉพาะประเทศไทย)
- * ใช้เมื่อผู้ใช้กดปุ่มค้นหาเท่านั้น — ไม่ทำ autocomplete เพื่อเคารพนโยบายการใช้งาน
+ * ใช้เมื่อผู้ใช้กดปุ่มค้นหาเท่านั้น ไม่ทำ autocomplete เพื่อเคารพนโยบายการใช้งาน
  * https://operations.osmfoundation.org/policies/nominatim/
  */
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {

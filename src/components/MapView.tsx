@@ -73,7 +73,7 @@ export function MapView({
     };
   }, []);
 
-  // แผนที่อาจถูกสร้างตอน container ยังซ่อนอยู่ (มือถือ) — ปรับขนาดเมื่อแสดงผล
+  // แผนที่อาจถูกสร้างตอน container ยังซ่อนอยู่ (มือถือ) จึงปรับขนาดเมื่อแสดงผล
   useEffect(() => {
     const container = containerRef.current;
     if (!container || typeof ResizeObserver === "undefined") return;
@@ -240,7 +240,7 @@ export function MapView({
         <span className="legend-item">
           <span className="ring-swatch ring-swatch--2" /> 2 กม.
         </span>
-        <span className="legend-hint">คลิกหมุดเพื่อแสดงวงกลม + แหล่งงานของทรัพย์</span>
+        <span className="legend-hint">คลิกหมุดเพื่อดูวงกลมและแหล่งงานของทรัพย์</span>
       </div>
     </section>
   );

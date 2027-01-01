@@ -46,7 +46,7 @@ export function EditPage({
   const [error, setError] = useState("");
   const isEdit = Boolean(existing);
 
-  // ผลค้นหาแหล่งงานเป็น حالتชั่วคราว (ไม่ถูกบันทึกจนกว่าจะกดเพิ่ม) — แชร์ระหว่างรายการกับแผนที่
+  // ผลค้นหาแหล่งงานเป็นข้อมูลชั่วคราว (ไม่ถูกบันทึกจนกว่าจะกดเพิ่ม) และแชร์ระหว่างรายการกับแผนที่
   const [suggestions, setSuggestions] = useState<SuggestedJobSource[]>([]);
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<string[]>([]);
   const [onlySelectedSuggestions, setOnlySelectedSuggestions] = useState(false);
@@ -136,7 +136,7 @@ export function EditPage({
           กลับรายการ
         </a>
         <h1>{isEdit ? "แก้ไขทรัพย์ที่กำลังพิจารณา" : "เพิ่มทรัพย์ที่กำลังพิจารณา"}</h1>
-        <p>บันทึกเฉพาะสิ่งที่คุณเห็นและอ่าน — เวอร์ชันนี้ยังไม่มีการคำนวณผลตอบแทน</p>
+        <p>บันทึกเฉพาะสิ่งที่คุณเห็นและอ่าน เวอร์ชันนี้ยังไม่มีการคำนวณผลตอบแทน</p>
       </div>
 
       <form className="edit-form stack" onSubmit={handleSubmit} noValidate>
@@ -145,7 +145,7 @@ export function EditPage({
             <span className="step">01</span>
             <div>
               <h2>ตำแหน่งทรัพย์บนแผนที่</h2>
-              <p>เริ่มจากตำแหน่งก่อน — ถ้าไม่มีแหล่งงานในระยะ 1–2 กม. ก็หยุดตรวจได้เลย</p>
+              <p>เริ่มจากตำแหน่งก่อน ถ้าไม่มีแหล่งงานในระยะ 1–2 กม. ก็หยุดตรวจได้เลย</p>
             </div>
           </header>
           <div className="form-body">
@@ -179,15 +179,15 @@ export function EditPage({
 
             <div className="quick-reject">
               <div>
-                <strong>ไม่ผ่านตั้งแต่แผนที่?</strong>
+                <strong>ไม่ผ่านตั้งแต่ขั้นนี้</strong>
                 <p>
-                  ถ้าไม่พบแหล่งงานในระยะ 1–2 กม. จากจุดนี้ ไม่ต้องกรอกส่วนที่เหลือ —
+                  ถ้าไม่พบแหล่งงานในระยะ 1–2 กม. จากจุดนี้ ไม่ต้องกรอกส่วนที่เหลือ
                   บันทึกเป็น “ตัดออก” ได้ทันที
                 </p>
               </div>
               <button type="button" className="btn btn--ghost btn--danger-text" onClick={handleQuickReject}>
                 <Icon name="trash" size={15} />
-                ไม่ผ่าน — ตัดออกและบันทึก
+                ไม่ผ่าน ตัดออกและบันทึก
               </button>
             </div>
           </div>
@@ -212,7 +212,7 @@ export function EditPage({
             <fieldset className="fieldset">
               <legend className="field-label">มีแหล่งงานในระยะ 1–2 กม. หรือไม่?</legend>
               <p className="fieldset-hint">
-                เลือกได้หลายข้อ — ระบบจะติ๊กประเภทให้เมื่อคุณยืนยันหมุดแหล่งงานในข้อ 01 (แก้ไขเองได้)
+                เลือกได้หลายข้อ ระบบจะติ๊กประเภทให้เมื่อคุณยืนยันหมุดแหล่งงานในข้อ 01 (แก้ไขเองได้)
               </p>
               <div className="check-grid">
                 {JOB_SOURCE_OPTIONS.map((option) => {
@@ -303,7 +303,7 @@ export function EditPage({
                 <p className={`distance-note ${distanceInRange ? "is-in" : "is-out"}`}>
                   {distanceInRange
                     ? "อยู่ในช่วง 1–2 กม. ตามกฎข้อ 1"
-                    : "อยู่นอกช่วง 1–2 กม. ตามกฎข้อ 1 — ตรวจสอบกับหนังสือหรือการเดินทางจริงอีกครั้ง"}
+                    : "อยู่นอกช่วง 1–2 กม. ตามกฎข้อ 1 ตรวจสอบกับหนังสือหรือการเดินทางจริงอีกครั้ง"}
                 </p>
               )}
             </div>
@@ -377,7 +377,7 @@ export function EditPage({
                 placeholder="https://..."
                 autoComplete="off"
               />
-              <p className="field-hint">ไม่บังคับ — ใส่ลิงก์ประกาศที่คุณกำลังดูอยู่เพื่อกลับมาเปิดดูได้</p>
+              <p className="field-hint">ไม่บังคับ ใส่ลิงก์ประกาศที่คุณกำลังดูอยู่เพื่อกลับมาเปิดดูได้</p>
             </div>
 
             <div className="grid-2">
@@ -423,7 +423,7 @@ export function EditPage({
             <span className="step">04</span>
             <div>
               <h2>สถานะการพิจารณา + บันทึก</h2>
-              <p>คุณเป็นคนเลือกเองจากสิ่งที่อ่านและเห็น — แอปไม่ได้ให้คะแนนอัตโนมัติ</p>
+              <p>คุณเลือกเองจากสิ่งที่อ่านและเห็น แอปไม่ได้ให้คะแนนอัตโนมัติ</p>
             </div>
           </header>
           <div className="form-body">

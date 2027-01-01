@@ -124,7 +124,7 @@ export default function App() {
     <div className="app-shell">
       <header className="site-header">
         <div className="header-inner">
-          <a className="brand" href="#/" aria-label="เศรษฐี — รายการทรัพย์ที่กำลังพิจารณา">
+          <a className="brand" href="#/" aria-label="เศรษฐี: รายการทรัพย์ที่กำลังพิจารณา">
             <span className="brand-mark">
               <Icon name="dice" size={22} />
             </span>
@@ -150,7 +150,7 @@ export default function App() {
         {!storageOk && (
           <div className="storage-warning" role="alert">
             <Icon name="alert" size={17} />
-            เบราว์เซอร์นี้ไม่อนุญาตให้บันทึกข้อมูลถาวร — ข้อมูลจะหายเมื่อปิดหน้านี้ แนะนำให้ดาวน์โหลดไฟล์สำรองก่อนปิด
+            เบราว์เซอร์นี้ไม่อนุญาตให้บันทึกข้อมูลถาวร ข้อมูลจะหายเมื่อปิดหน้านี้ แนะนำให้ดาวน์โหลดไฟล์สำรองก่อนปิด
           </div>
         )}
 

@@ -116,7 +116,7 @@ export function LocationPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // จุดแหล่งงานที่ยืนยันแล้ว (สีตามประเภท) — คลิกเพื่อดูชื่อและระยะทาง
+  // จุดแหล่งงานที่ยืนยันแล้ว (สีตามประเภท) คลิกเพื่อดูชื่อและระยะทาง
   useEffect(() => {
     const group = jobSourcesRef.current;
     if (!group) return;
@@ -143,7 +143,7 @@ export function LocationPicker({
     }
   }, [jobSourcePins, latitude, longitude]);
 
-  // ข้อเสนอจาก OSM — จุดกลวง/เส้นประ = ยังไม่ยืนยัน, จุดทึมขึ้น = ติ๊กเลือกไว้
+  // ข้อเสนอจาก OSM: จุดกลวง/เส้นประ = ยังไม่ยืนยัน, จุดทึมขึ้น = ติ๊กเลือกไว้
   useEffect(() => {
     const group = suggestionsRef.current;
     if (!group) return;
@@ -252,7 +252,7 @@ export function LocationPicker({
       const parsed = await resolveLocationInput(coordInput, fallback);
       if (!parsed) {
         setCoordError(
-          "รูปแบบไม่ถูกต้อง — วางเป็น “ละติจูด, ลองจิจูด”, ลิงก์ Google Maps ที่มีพิกัด หรือ Plus Code เช่น WH8J+FV Bangkok (ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัด)",
+          "รูปแบบไม่ถูกต้อง ลองวางเป็น “ละติจูด, ลองจิจูด” ลิงก์ Google Maps ที่มีพิกัด หรือ Plus Code เช่น WH8J+FV Bangkok (ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัด)",
         );
         return;
       }
@@ -278,7 +278,7 @@ export function LocationPicker({
       abortRef.current = null;
       setSearching(false);
       setResults([]);
-      setSearchError("รูปแบบ Plus Code ไม่ถูกต้อง — ตัวอย่าง “WH8J+FV Bangkok” หรือ “7P52WH8J+FV”");
+      setSearchError("รูปแบบ Plus Code ไม่ถูกต้อง ตัวอย่าง “WH8J+FV Bangkok” หรือ “7P52WH8J+FV”");
       return;
     }
 
@@ -305,7 +305,7 @@ export function LocationPicker({
         const resolved = await resolvePlusCodeSearch(q, fallback, controller.signal);
         if (!resolved) {
           if (!controller.signal.aborted) {
-            setSearchError("ถอด Plus Code ไม่สำเร็จ — ตรวจสอบรูปแบบอีกครั้ง หรือใช้แบบเต็ม เช่น 7P52WH8J+FV");
+            setSearchError("ถอด Plus Code ไม่สำเร็จ ตรวจสอบรูปแบบอีกครั้ง หรือใช้แบบเต็ม เช่น 7P52WH8J+FV");
           }
           return;
         }
@@ -314,7 +314,7 @@ export function LocationPicker({
             ? `อ้างอิงชื่อท้องที่ ${resolved.locality}`
             : resolved.reference === "map"
               ? "อ้างอิงจุดกลางแผนที่ปัจจุบัน"
-              : "รหัสเต็ม — ไม่ต้องใช้จุดอ้างอิง";
+              : "รหัสเต็ม ไม่ต้องใช้จุดอ้างอิง";
         setResults([
           {
             id: `plus-${resolved.fullCode}`,
@@ -332,11 +332,11 @@ export function LocationPicker({
       const found = await searchPlaces(q, controller.signal);
       setResults(found);
       if (found.length === 0) {
-        setSearchError("ไม่พบสถานที่นี้ — ลองชื่ออื่น หรือพิมพ์ Plus Code เช่น WH8J+FV Bangkok");
+        setSearchError("ไม่พบสถานที่นี้ ลองชื่ออื่น หรือพิมพ์ Plus Code เช่น WH8J+FV Bangkok");
       }
     } catch (error) {
       if ((error as Error).name !== "AbortError") {
-        setSearchError("ค้นหาไม่สำเร็จ — ตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง");
+        setSearchError("ค้นหาไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง");
       }
     } finally {
       if (!controller.signal.aborted) setSearching(false);
@@ -378,8 +378,8 @@ export function LocationPicker({
           </button>
         </div>
         <p className="field-hint">
-          รองรับชื่อสถานที่/โครงการ (OpenStreetMap Nominatim ประเทศไทย) และ Plus Code แบบเต็มหรือแบบสั้นพร้อมชื่อเมือง
-          — ค้นหาเมื่อกดปุ่มหรือ Enter เท่านั้น ไม่มี autocomplete
+          ค้นได้ทั้งชื่อสถานที่/โครงการจาก OpenStreetMap (Nominatim) ประเทศไทย และ Plus Code แบบเต็มหรือแบบสั้นที่มีชื่อเมือง
+          ระบบจะค้นหาเมื่อกดปุ่มหรือ Enter เท่านั้น ไม่แนะนำผลลัพธ์ระหว่างพิมพ์
         </p>
       </div>
 
@@ -423,10 +423,10 @@ export function LocationPicker({
         <p className="location-coordinates">
           {hasPin ? (
             <>
-              ปักหมุดที่ {latitude.toFixed(6)}, {longitude.toFixed(6)} — คลิกแผนที่หรือลากหมุดเพื่อย้ายตำแหน่ง
+              ปักหมุดที่ {latitude.toFixed(6)}, {longitude.toFixed(6)} คลิกแผนที่หรือลากหมุดเพื่อย้ายตำแหน่ง
             </>
           ) : (
-            "ยังไม่ได้ปักหมุด — คลิกบนแผนที่เพื่อปักหมุดตำแหน่งทรัพย์ หรือค้นหาชื่อสถานที่ด้านบน"
+            "ยังไม่ได้ปักหมุด คลิกบนแผนที่เพื่อปักหมุดตำแหน่งทรัพย์ หรือค้นหาจากช่องด้านบน"
           )}
         </p>
         {hasPin && (
@@ -494,9 +494,9 @@ export function LocationPicker({
             <li>วางในช่องด้านบน แล้วกด “ใช้พิกัดนี้”</li>
           </ol>
           <p className="field-hint">
-            รองรับพิกัด “ละติจูด, ลองจิจูด”, ลิงก์ Google Maps ที่มีพิกัด เช่น …/@13.744127,100.501556,17z หรือ
-            …!3d13.744127!4d100.501556, และ Plus Code ทั้งแบบเต็ม (7P52WH8J+FV) หรือแบบสั้นพร้อมชื่อท้องที่
-            (WH8J+FV Bangkok) — ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัดในตัว ให้เปิดลิงก์นั้นแล้วคัดลอกพิกัดจากหน้าแผนที่
+            รองรับพิกัด “ละติจูด, ลองจิจูด” ลิงก์ Google Maps ที่มีพิกัด เช่น …/@13.744127,100.501556,17z หรือ
+            …!3d13.744127!4d100.501556 และ Plus Code ทั้งแบบเต็ม (7P52WH8J+FV) หรือแบบสั้นพร้อมชื่อท้องที่
+            (WH8J+FV Bangkok) ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัดในตัว ให้เปิดลิงก์นั้นแล้วคัดลอกพิกัดจากหน้าแผนที่
           </p>
         </div>
       </details>

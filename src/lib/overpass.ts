@@ -39,7 +39,7 @@ const FILTERS = [
   'nwr["name"]["amenity"="townhall"]',
 ];
 
-/** สร้าง Overpass QL — ใช้ตัวเลขพิกัดจาก state เท่านั้น ไม่มีข้อความผู้ใช้ต่อเข้า query */
+/** สร้าง Overpass QL ใช้ตัวเลขพิกัดจาก state เท่านั้น ไม่มีข้อความผู้ใช้ต่อเข้า query */
 export function buildOverpassQuery(lat: number, lng: number, radiusMeters = OVERPASS_RADIUS_METERS): string {
   const around = `(around:${Math.round(radiusMeters)},${lat},${lng})`;
   const union = FILTERS.map((filter) => `${filter}${around};`).join("");

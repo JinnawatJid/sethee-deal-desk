@@ -20,7 +20,7 @@ export function loadState(): AppState {
       if (parsed) return parsed;
     }
   } catch {
-    /* ข้อมูลเสียหรือเบราว์เซอร์ไม่อนุญาต — เริ่มจากรายการว่าง */
+    /* ข้อมูลเสียหรือเบราว์เซอร์ไม่อนุญาต จึงเริ่มจากรายการว่าง */
   }
   return createEmptyState();
 }
