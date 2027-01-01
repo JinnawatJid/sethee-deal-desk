@@ -1,9 +1,9 @@
 {
   "name": "sethee",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Sethee â€” a real-estate deal desk for Thai buy-to-let investors",
+  "description": "เศรษฐี — รายการทรัพย์ที่กำลังพิจารณา ตามกฎทองข้อ 1 (แหล่งงาน 1–2 กม. + เดินทางสะดวก)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

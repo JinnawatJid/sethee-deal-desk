@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import {
+  createCandidateDraft,
+  describeSelections,
+  isHttpUrl,
+  JOB_SOURCE_OPTIONS,
+  normalizeCandidate,
+  normalizeState,
+  parseStateJson,
+  TRANSPORT_OPTIONS,
+} from "./model";
+
+describe("candidate model", () => {
+  it("creates a blank candidate in the considering state", () => {
+    const draft = createCandidateDraft();
+    expect(draft.name).toBe("");
+    expect(draft.status).toBe("considering");
+    expect(draft.jobSources).toEqual([]);
+    expect(draft.transport).toEqual([]);
+    expect(draft.price).toBeNull();
+    expect(draft.rent).toBeNull();
+    expect(draft.id).toBeTruthy();
+  });
+
+  it("normalizes a candidate and keeps only the book's option ids", () => {
+    const normalized = normalizeCandidate({
+      name: "  คอนโดตัวอย่าง  ",
+      area: "อ่อนนุช",
+      price: "2900000",
+      rent: 15500,
+      status: "passed",
+      jobSources: ["business", "university", "not-an-option", "business"],
+      jobOther: "",
+      transport: ["bts", "mrt", "spaceship"],
+      transportOther: "",
+      distanceKm: "1.4",
+      evidence: "เดินจากสถานี 7 นาที",
+    });
+    expect(normalized).not.toBeNull();
+    expect(normalized?.name).toBe("คอนโดตัวอย่าง");
+    expect(normalized?.price).toBe(2_900_000);
+    expect(normalized?.rent).toBe(15_500);
+    expect(normalized?.distanceKm).toBe(1.4);
+    expect(normalized?.jobSources).toEqual(["business", "university"]);
+    expect(normalized?.transport).toEqual(["bts", "mrt"]);
+    expect(normalized?.status).toBe("passed");
+  });
+
+  it("rejects records without a usable name", () => {
+    expect(normalizeCandidate({ area: "อ่อนนุช" })).toBeNull();
+    expect(normalizeCandidate({ name: "   " })).toBeNull();
+    expect(normalizeCandidate(null)).toBeNull();
+  });
+
+  it("falls back to safe defaults for unknown status and bad numbers", () => {
+    const normalized = normalizeCandidate({ name: "ทดสอบ", status: "maybe", price: -5, distanceKm: "abc" });
+    expect(normalized?.status).toBe("considering");
+    expect(normalized?.price).toBeNull();
+    expect(normalized?.distanceKm).toBeNull();
+  });
+
+  it("normalizes a full state and tolerates legacy or broken data", () => {
+    const state = normalizeState({
+      version: 1,
+      candidates: [{ name: "A" }, { name: "" }, { name: "B", status: "rejected" }],
+    });
+    expect(state?.candidates.map((candidate) => candidate.name)).toEqual(["A", "B"]);
+    expect(state?.candidates[1].status).toBe("rejected");
+    expect(normalizeState({ version: 1 })).toBeNull();
+    expect(normalizeState("nope")).toBeNull();
+  });
+
+  it("parses exported JSON and rejects invalid JSON", () => {
+    const json = JSON.stringify({ version: 1, candidates: [{ name: "A" }] });
+    expect(parseStateJson(json)?.candidates).toHaveLength(1);
+    expect(parseStateJson("{broken")).toBeNull();
+  });
+});
+
+describe("display helpers", () => {
+  it("describes selected job sources including the free-text other option", () => {
+    expect(describeSelections(["business", "other"], JOB_SOURCE_OPTIONS, "โรงพยาบาล")).toEqual([
+      "ย่านธุรกิจ / สำนักงาน",
+      "อื่น ๆ: โรงพยาบาล",
+    ]);
+    expect(describeSelections(["bts", "arl"], TRANSPORT_OPTIONS, "")).toEqual(["BTS", "Airport Rail Link"]);
+  });
+
+  it("only accepts http(s) listing links", () => {
+    expect(isHttpUrl("https://example.com/listing/1")).toBe(true);
+    expect(isHttpUrl("http://example.com")).toBe(true);
+    expect(isHttpUrl("javascript:alert(1)")).toBe(false);
+    expect(isHttpUrl("example.com")).toBe(false);
+    expect(isHttpUrl("")).toBe(false);
+  });
+});
