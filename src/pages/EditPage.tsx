@@ -190,8 +190,8 @@ export function EditPage({
 
       <form id="candidate-form" className="edit-form" onSubmit={handleSubmit} noValidate>
         <div className="edit-layout">
-          <div className="edit-column edit-column--rule card form-card">
-            <section className="rule-part" id="rule-one">
+          <div className="edit-column edit-column--location card form-card">
+            <section className="location-part" id="location-section">
           <header className="form-card-head">
             <span className="step">01</span>
             <div>

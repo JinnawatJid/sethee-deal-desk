@@ -36,10 +36,10 @@ export interface StatusOption {
 }
 
 export const STATUS_OPTIONS: ReadonlyArray<StatusOption> = [
-  { value: "considering", label: "กำลังพิจารณา", hint: "ยังไม่ได้สรุปตามกฎข้อ 1" },
-  { value: "passed", label: "ผ่านกฎข้อ 1", hint: "มีแหล่งงานในระยะ 1–2 กม. และเดินทางสะดวก" },
+  { value: "considering", label: "กำลังพิจารณา", hint: "ยังไม่ได้ตัดสินใจ" },
+  { value: "passed", label: "ผ่านการคัดกรอง", hint: "ผ่านเกณฑ์การคัดกรองเบื้องต้น" },
   { value: "unsure", label: "ยังไม่แน่ใจ", hint: "ยังขาดข้อมูล ต้องไปตรวจเพิ่ม" },
-  { value: "rejected", label: "ตัดออก", hint: "ไม่ผ่านกฎข้อ 1 หรือไม่เหมาะกับเรา" },
+  { value: "rejected", label: "ตัดออก", hint: "ไม่ผ่านเกณฑ์หรือไม่เหมาะกับเรา" },
 ];
 
 export interface Option {
@@ -47,7 +47,7 @@ export interface Option {
   label: string;
 }
 
-/** ตัวเลือกแหล่งงาน (Job sources) ตามกฎทองข้อ 1 ที่คุณอ่าน */
+/** ตัวเลือกแหล่งงาน (Job sources) ที่ใช้ประเมินทำเล */
 export const JOB_SOURCE_OPTIONS: ReadonlyArray<Option> = [
   { id: "business", label: "ย่านธุรกิจ / สำนักงาน" },
   { id: "industrial", label: "นิคมอุตสาหกรรม" },
@@ -56,7 +56,7 @@ export const JOB_SOURCE_OPTIONS: ReadonlyArray<Option> = [
   { id: "other", label: "อื่น ๆ" },
 ];
 
-/** ระบบขนส่งที่ถือว่าเดินทางสะดวกตามกฎทองข้อ 1. */
+/** ระบบขนส่งที่ใช้ประเมินความสะดวกในการเดินทาง. */
 export const TRANSPORT_OPTIONS: ReadonlyArray<Option> = [
   { id: "bts", label: "BTS" },
   { id: "mrt", label: "MRT" },

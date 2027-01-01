@@ -6,7 +6,6 @@ import { AccountPage } from "./pages/AccountPage";
 import { InspectPage } from "./pages/InspectPage";
 import { EditPage } from "./pages/EditPage";
 import { ListPage } from "./pages/ListPage";
-import { RulesPage } from "./pages/RulesPage";
 import {
   createEmptyState,
   type AppState,
@@ -21,8 +20,7 @@ type Route =
   | { name: "new" }
   | { name: "edit"; id: string }
   | { name: "inspect"; id: string }
-  | { name: "account" }
-  | { name: "rules" };
+  | { name: "account" };
 
 function parseRoute(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
@@ -31,7 +29,6 @@ function parseRoute(hash: string): Route {
   if (segment === "edit" && id) return { name: "edit", id: decodeURIComponent(id) };
   if (segment === "inspect" && id) return { name: "inspect", id: decodeURIComponent(id) };
   if (segment === "account") return { name: "account" };
-  if (segment === "rules") return { name: "rules" };
   return { name: "list" };
 }
 
@@ -257,7 +254,7 @@ export default function App() {
 
   const editing = route.name === "edit" ? state.candidates.find((item) => item.id === route.id) : undefined;
   const inspecting = route.name === "inspect" ? state.candidates.find((item) => item.id === route.id) : undefined;
-  const activeSection = route.name === "rules" ? "rules" : route.name === "account" ? "account" : "list";
+  const activeSection = route.name === "account" ? "account" : "list";
   const pendingLegacy = legacyCandidates.filter(
     (candidate) => !state.candidates.some((item) => item.id === candidate.id),
   );
@@ -271,10 +268,6 @@ export default function App() {
             <a className={`nav-link ${activeSection === "list" ? "is-active" : ""}`} href="#/" aria-current={activeSection === "list" ? "page" : undefined}>
               <Icon name="list" size={17} />
               รายการพิจารณา
-            </a>
-            <a className={`nav-link ${activeSection === "rules" ? "is-active" : ""}`} href="#/rules" aria-current={activeSection === "rules" ? "page" : undefined}>
-              <Icon name="book" size={17} />
-              กฎทอง 5 ประการ
             </a>
             <a className={`nav-link ${activeSection === "account" ? "is-active" : ""}`} href="#/account" aria-current={activeSection === "account" ? "page" : undefined}>
               <Icon name="shield" size={17} />
@@ -353,7 +346,6 @@ export default function App() {
             </div>
           ))}
 
-        {route.name === "rules" && <RulesPage />}
         {route.name === "account" && <AccountPage email={session.user.email ?? ""} />}
       </main>
 
@@ -361,7 +353,7 @@ export default function App() {
         <div className="footer-inner">
           <p>
             ข้อมูลทรัพย์และรูปถ่ายเก็บในคลาวด์ส่วนตัวของคุณ · ต้องเชื่อมต่ออินเทอร์เน็ตตลอดการใช้งาน ·
-            เครื่องมือนี้บันทึกตามกฎทองข้อ 1 ที่คุณอ่าน ไม่ใช่คำแนะนำการลงทุน
+            เครื่องมือนี้ช่วยบันทึกข้อมูลทรัพย์และผลการสำรวจ ไม่ใช่คำแนะนำการลงทุน
           </p>
           <details className="data-details">
             <summary>สำรองข้อมูลทรัพย์</summary>

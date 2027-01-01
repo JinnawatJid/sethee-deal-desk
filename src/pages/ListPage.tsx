@@ -37,25 +37,20 @@ export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; on
     <div className="stack">
       <section className="hero">
         <div className="hero-copy">
-          <span className="hero-eyebrow">กฎทอง ข้อ 1</span>
           <h1>ทรัพย์ที่กำลังพิจารณา</h1>
           <p>
-            บันทึกทรัพย์ที่คุณกำลังดูอยู่ แล้วตรวจตามสิ่งที่อ่าน: พื้นที่ที่มีความต้องการเช่าสูง
-            จากแหล่งงานในระยะ 1–2 กม. และการเดินทางที่สะดวก
+            บันทึกทรัพย์ที่คุณกำลังดูอยู่ พร้อมข้อมูลทำเล แหล่งงาน และการเดินทางในละแวกนั้น
+            เพื่อนำไปใช้ตัดสินใจลงทุน
           </p>
           <div className="hero-actions">
             <a className="btn btn--primary" href="#/new">
               <Icon name="plus" size={16} />
               เพิ่มทรัพย์ที่กำลังพิจารณา
             </a>
-            <a className="btn btn--ghost" href="#/rules">
-              <Icon name="book" size={16} />
-              ดูกฎทอง 5 ประการ
-            </a>
           </div>
         </div>
 
-        <aside className="hero-note" aria-label="สรุปกฎทองข้อ 1">
+        <aside className="hero-note" aria-label="สรุปข้อมูลทำเลที่ต้องดู">
           <span>สิ่งที่ต้องดู</span>
           <strong>
             แหล่งงาน 1–2 กม.
@@ -76,7 +71,6 @@ export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; on
             <h2>ยังไม่มีทรัพย์ในรายการ</h2>
             <p>
               เริ่มจากทรัพย์ที่คุณกำลังดูอยู่หนึ่งรายการ แล้วบันทึกว่าแหล่งงานและการเดินทางในละแวกนั้นเป็นอย่างไร
-              ตามกฎทองข้อ 1
             </p>
             <ol className="empty-steps">
               <li>
@@ -86,7 +80,7 @@ export function ListPage({ candidates, onDelete }: { candidates: Candidate[]; on
                 <span>2</span>บันทึกแหล่งงานในระยะ 1–2 กม. และการเดินทาง
               </li>
               <li>
-                <span>3</span>เลือกสถานะ: ผ่านกฎข้อ 1 / ยังไม่แน่ใจ / ตัดออก
+                <span>3</span>เลือกสถานะ: ผ่านการคัดกรอง / ยังไม่แน่ใจ / ตัดออก
               </li>
             </ol>
             <a className="btn btn--primary" href="#/new">
@@ -152,7 +146,7 @@ function CandidateCard({ candidate, onDelete }: { candidate: Candidate; onDelete
   const status = getStatusOption(candidate.status);
   const jobLabels = describeSelections(candidate.jobSources, JOB_SOURCE_OPTIONS, candidate.jobOther);
   const transportLabels = describeSelections(candidate.transport, TRANSPORT_OPTIONS, candidate.transportOther);
-  const hasRuleData = jobLabels.length > 0 || transportLabels.length > 0 || candidate.distanceKm !== null;
+  const hasScreeningData = jobLabels.length > 0 || transportLabels.length > 0 || candidate.distanceKm !== null;
 
   return (
     <article className={`candidate-card candidate-card--${candidate.status}`}>
@@ -185,8 +179,8 @@ function CandidateCard({ candidate, onDelete }: { candidate: Candidate; onDelete
         </div>
       )}
 
-      {hasRuleData ? (
-        <dl className="rule-summary">
+      {hasScreeningData ? (
+        <dl className="screening-summary">
           {jobLabels.length > 0 && (
             <div>
               <dt>แหล่งงานในระยะ 1–2 กม.</dt>
@@ -220,7 +214,7 @@ function CandidateCard({ candidate, onDelete }: { candidate: Candidate; onDelete
           )}
         </dl>
       ) : (
-        <p className="rule-missing">ยังไม่ได้บันทึกข้อมูลตามกฎข้อ 1</p>
+        <p className="screening-missing">ยังไม่ได้บันทึกข้อมูลแหล่งงานและการเดินทาง</p>
       )}
 
       {candidate.evidence.trim() && <p className="candidate-evidence">{candidate.evidence}</p>}

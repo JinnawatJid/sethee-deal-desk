@@ -46,7 +46,7 @@ export function buildOverpassQuery(lat: number, lng: number, radiusMeters = OVER
   return `[out:json][timeout:25];(${union});out center tags 300;`;
 }
 
-/** แปลงแท็ก OSM เป็นหมวดแหล่งงานตามกฎทองข้อ 1 (คืน null ถ้าไม่ใช่หมวดที่ค้นหา) */
+/** แปลงแท็ก OSM เป็นหมวดแหล่งงาน (คืน null ถ้าไม่ใช่หมวดที่ค้นหา) */
 export function classifyJobSource(tags: Record<string, unknown> | null | undefined): JobSourceCategory | null {
   if (!tags) return null;
   const amenity = typeof tags.amenity === "string" ? tags.amenity : "";
