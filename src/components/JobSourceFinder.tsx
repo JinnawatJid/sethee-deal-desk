@@ -422,7 +422,7 @@ export function JobSourceFinder({
             </p>
           )}
           <p className="field-hint">
-            ใช้วิธีเดียวกับพิกัดทรัพย์: ใน Google Maps คลิกขวาที่จุดนั้น → คัดลอกตัวเลขพิกัด แล้ววางที่นี่
+            ใน Google Maps คลิกขวาที่จุดนั้น → คัดลอกตัวเลขพิกัด แล้ววางที่นี่
             หรือใช้ Plus Code จาก Google Maps เช่น WH8J+FV Bangkok
           </p>
         </div>

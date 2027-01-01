@@ -4,7 +4,6 @@ import "leaflet/dist/leaflet.css";
 import { Icon } from "./Icon";
 import {
   classifyLocationSearchInput,
-  resolveLocationInput,
   resolvePlusCodeSearch,
   searchPlaces,
   type PlaceResult,
@@ -93,9 +92,6 @@ export function LocationPicker({
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
-  const [coordInput, setCoordInput] = useState("");
-  const [coordError, setCoordError] = useState("");
-  const [coordBusy, setCoordBusy] = useState(false);
 
   const hasPin = latitude !== null && longitude !== null;
 
@@ -355,33 +351,6 @@ export function LocationPicker({
     setQuery("");
     setResults([]);
     setSearchError("");
-    setCoordInput("");
-    setCoordError("");
-  };
-
-  const applyCoordinates = async () => {
-    if (coordBusy) return;
-    setCoordError("");
-    setCoordBusy(true);
-    try {
-      const center = mapRef.current?.getCenter();
-      const fallback = center
-        ? { lat: center.lat, lng: center.lng }
-        : { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] };
-      const parsed = await resolveLocationInput(coordInput, fallback);
-      if (!parsed) {
-        setCoordError(
-          "รูปแบบไม่ถูกต้อง ลองวางเป็น “ละติจูด, ลองจิจูด” ลิงก์ Google Maps ที่มีพิกัด หรือ Plus Code เช่น WH8J+FV Bangkok (ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัด)",
-        );
-        return;
-      }
-      onChange(roundCoord(parsed.lat), roundCoord(parsed.lng));
-      setResults([]);
-      setSearchError("");
-      mapRef.current?.setView([parsed.lat, parsed.lng], 13);
-    } finally {
-      setCoordBusy(false);
-    }
   };
 
   const handleSearch = async () => {
@@ -416,6 +385,22 @@ export function LocationPicker({
     setSearchError("");
     setResults([]);
     try {
+      if (classification.kind === "coordinates") {
+        const coords = classification.coordinates;
+        if (coords) {
+          setResults([
+            {
+              id: `coords-${coords.lat}-${coords.lng}`,
+              label: `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`,
+              lat: coords.lat,
+              lon: coords.lng,
+              kind: "coordinates",
+            },
+          ]);
+        }
+        return;
+      }
+
       if (classification.kind === "plus_code") {
         const center = mapRef.current?.getCenter();
         const fallback = center
@@ -501,8 +486,8 @@ export function LocationPicker({
           </button>
         </div>
         <p className="field-hint">
-          ค้นได้ทั้งชื่อสถานที่/โครงการจาก OpenStreetMap (Nominatim) ประเทศไทย และ Plus Code แบบเต็มหรือแบบสั้นที่มีชื่อเมือง
-          ระบบจะค้นหาเมื่อกดปุ่มหรือ Enter เท่านั้น ไม่แนะนำผลลัพธ์ระหว่างพิมพ์
+          ค้นได้ทั้งชื่อสถานที่/โครงการจาก OpenStreetMap (Nominatim) ประเทศไทย, Plus Code แบบเต็มหรือแบบสั้นที่มีชื่อเมือง
+          และพิกัดหรือลิงก์ Google Maps ที่มีพิกัด ระบบจะค้นหาเมื่อกดปุ่มหรือ Enter เท่านั้น ไม่แนะนำผลลัพธ์ระหว่างพิมพ์
         </p>
       </div>
 
@@ -570,59 +555,6 @@ export function LocationPicker({
           </div>
         )}
       </div>
-
-      <details className="google-paste">
-        <summary>
-          <Icon name="pin" size={14} />
-          หรือวางพิกัด / Plus Code จาก Google Maps (คัดลอกเอง)
-        </summary>
-        <div className="google-paste-body">
-          <label className="field-label" htmlFor="google-coordinates">
-            พิกัดหรือ Plus Code จาก Google Maps (เช่น 13.744127, 100.501556 หรือ WH8J+FV Bangkok)
-          </label>
-          <div className="location-search-row">
-            <input
-              id="google-coordinates"
-              className="input"
-              type="text"
-              value={coordInput}
-              onChange={(event) => {
-                setCoordInput(event.target.value);
-                setCoordError("");
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  void applyCoordinates();
-                }
-              }}
-              placeholder="เช่น 13.744127, 100.501556 หรือ WH8J+FV Bangkok"
-              autoComplete="off"
-            />
-            <button type="button" className="btn btn--ghost" onClick={() => void applyCoordinates()} disabled={coordBusy}>
-              {coordBusy ? "กำลังอ่าน…" : "ใช้พิกัดนี้"}
-            </button>
-          </div>
-          {coordError && (
-            <p className="location-message" role="status">
-              {coordError}
-            </p>
-          )}
-          <ol className="google-steps">
-            <li>เปิด Google Maps แล้วค้นหาทรัพย์หรือแหล่งงาน</li>
-            <li>
-              บนคอมพิวเตอร์: คลิกขวาที่จุดนั้น → คลิกตัวเลขพิกัดบนสุดของเมนูเพื่อคัดลอก
-              หรือคัดลอก Plus Code ที่แสดงในหน้ารายละเอียดสถานที่
-            </li>
-            <li>วางในช่องด้านบน แล้วกด “ใช้พิกัดนี้”</li>
-          </ol>
-          <p className="field-hint">
-            รองรับพิกัด “ละติจูด, ลองจิจูด” ลิงก์ Google Maps ที่มีพิกัด เช่น …/@13.744127,100.501556,17z หรือ
-            …!3d13.744127!4d100.501556 และ Plus Code ทั้งแบบเต็ม (7P52WH8J+FV) หรือแบบสั้นพร้อมชื่อท้องที่
-            (WH8J+FV Bangkok) ลิงก์ย่อ maps.app.goo.gl มักไม่มีพิกัดในตัว ให้เปิดลิงก์นั้นแล้วคัดลอกพิกัดจากหน้าแผนที่
-          </p>
-        </div>
-      </details>
 
       <div className="map-legend map-legend--rings">
         <span className="legend-item">

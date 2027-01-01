@@ -1861,64 +1861,13 @@ a {
 }
 
 /* =========================================================
-   Manual Google Maps coordinates + quick reject
+   Location foot actions + quick reject
    ========================================================= */
 .location-foot-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-
-.google-paste {
-  padding: 10px 12px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface-2);
-}
-
-.google-paste summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  list-style: none;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-
-.google-paste summary::-webkit-details-marker {
-  display: none;
-}
-
-.google-paste summary::after {
-  content: "▾";
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.google-paste[open] summary::after {
-  transform: rotate(180deg);
-}
-
-.google-paste-body {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 10px;
-}
-
-.google-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding-left: 18px;
-  font-size: 10.5px;
-  line-height: 1.65;
-  color: var(--muted);
 }
 
 .quick-reject {

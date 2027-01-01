@@ -239,6 +239,20 @@ export function EditPage({
               onRemove={removeJobSourcePin}
             />
 
+            <TransitFinder
+              latitude={draft.latitude}
+              longitude={draft.longitude}
+              pins={draft.transportPins}
+              suggestions={transitSuggestions}
+              setSuggestions={setTransitSuggestions}
+              selected={selectedTransitIds}
+              setSelected={setSelectedTransitIds}
+              onHoverSuggestion={setHoveredTransitId}
+              onFocusSuggestion={focusTransit}
+              onAdd={addTransportPins}
+              onRemove={removeTransportPin}
+            />
+
             <div className="quick-reject">
               <div>
                 <strong>ไม่ผ่านตั้งแต่ขั้นนี้</strong>
@@ -344,20 +358,6 @@ export function EditPage({
                 </div>
               )}
             </fieldset>
-
-            <TransitFinder
-              latitude={draft.latitude}
-              longitude={draft.longitude}
-              pins={draft.transportPins}
-              suggestions={transitSuggestions}
-              setSuggestions={setTransitSuggestions}
-              selected={selectedTransitIds}
-              setSelected={setSelectedTransitIds}
-              onHoverSuggestion={setHoveredTransitId}
-              onFocusSuggestion={focusTransit}
-              onAdd={addTransportPins}
-              onRemove={removeTransportPin}
-            />
 
             <div className="field distance-field">
               <label className="field-label" htmlFor="candidate-distance">

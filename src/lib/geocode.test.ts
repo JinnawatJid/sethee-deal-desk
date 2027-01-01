@@ -65,6 +65,13 @@ describe("parseCoordinateInput", () => {
 describe("unified location search", () => {
   it("classifies place names, valid Plus Codes and malformed Plus Codes", () => {
     expect(classifyLocationSearchInput("มหาวิทยาลัยเกษตรศาสตร์")).toEqual({ kind: "place" });
+    expect(classifyLocationSearchInput("13.7563, 100.5018")).toEqual({
+      kind: "coordinates",
+      coordinates: { lat: 13.7563, lng: 100.5018 },
+    });
+    expect(classifyLocationSearchInput("https://www.google.com/maps/@13.744127,100.501556,17z").kind).toBe(
+      "coordinates",
+    );
     const short = classifyLocationSearchInput("WH8J+FV Bangkok");
     expect(short.kind).toBe("plus_code");
     expect(short.parts?.code).toBe("WH8J+FV");

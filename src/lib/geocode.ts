@@ -4,7 +4,7 @@ const olc = new OpenLocationCode();
 const PLUS_CODE_PATTERN =
   /^((?:[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{1,3}))(?:[\s,]+(.+))?$/i;
 
-export type PlaceResultKind = "place" | "plus_code";
+export type PlaceResultKind = "place" | "plus_code" | "coordinates";
 
 export interface PlaceResult {
   id: string;
@@ -121,13 +121,15 @@ export interface ResolvedPlusCode {
 }
 
 export interface LocationSearchInputClassification {
-  kind: "place" | "plus_code" | "invalid_plus_code";
+  kind: "place" | "plus_code" | "invalid_plus_code" | "coordinates";
   parts?: PlusCodeParts;
+  coordinates?: ParsedCoordinates;
 }
 
 /**
  * ตรวจชนิดข้อความค้นหาก่อนเรียก API:
  * - Plus Code ที่ถูกต้อง → ถอดในเครื่อง (ไม่ส่งเป็นชื่อสถานที่)
+ * - พิกัดหรือลิงก์ Google Maps ที่มีพิกัด → ใช้พิกัดตรง ๆ
  * - มี "+" แต่ไม่ใช่ Plus Code ที่ถูกต้อง → แจ้งรูปแบบผิด
  * - อย่างอื่น → ค้นเป็นชื่อสถานที่
  */
@@ -135,6 +137,8 @@ export function classifyLocationSearchInput(raw: string): LocationSearchInputCla
   const text = raw.trim();
   const parts = extractPlusCode(text);
   if (parts) return { kind: "plus_code", parts };
+  const coordinates = parseCoordinateInput(text);
+  if (coordinates) return { kind: "coordinates", coordinates };
   if (text.includes("+")) return { kind: "invalid_plus_code" };
   return { kind: "place" };
 }
